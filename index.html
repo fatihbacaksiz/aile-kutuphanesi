@@ -10,7 +10,7 @@
   <title>Aile Kütüphanesi</title>
   <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" type="text/javascript"></script>
   <style>
-    :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --success: #10b981; --warning: #f59e0b; }
+    :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --success: #10b981; --warning: #f59e0b; --purple: #7c3aed; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
     header { background: var(--primary); color: white; padding: 16px; text-align: center; font-weight: 700; font-size: 18px; position: sticky; top: 0; z-index: 100; }
@@ -19,16 +19,17 @@
     .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
     .btn-primary { background: var(--primary); color: white; }
     .btn-success { background: var(--success); color: white; }
+    .btn-purple { background: var(--purple); color: white; }
     .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
-    .btn-sm { padding: 8px 14px; font-size: 14px; width: auto; }
+    .btn-sm { padding: 8px 12px; font-size: 13px; width: auto; }
     input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; margin-top: 4px; margin-bottom: 12px; background: #fff; }
     label { font-size: 13px; font-weight: 600; color: var(--muted); }
     .tab-content { display: none; }
     .tab-content.active { display: block; }
     nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #ffffff; border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 999; box-shadow: 0 -2px 8px rgba(0,0,0,0.05); }
-    .nav-item { border: none; background: none; color: var(--muted); font-size: 11px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; flex: 1; height: 100%; }
+    .nav-item { border: none; background: none; color: var(--muted); font-size: 10px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; flex: 1; height: 100%; padding: 0; }
     .nav-item.active { color: var(--primary); }
-    .nav-icon { font-size: 20px; }
+    .nav-icon { font-size: 19px; }
     .book-item { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
     .book-cover { width: 56px; height: 82px; object-fit: cover; border-radius: 6px; background: #e2e8f0; flex-shrink: 0; }
     .book-info { flex: 1; }
@@ -37,6 +38,7 @@
     .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
     .badge-ok { background: #dcfce7; color: #166534; }
     .badge-loan { background: #fef3c7; color: #92400e; }
+    .badge-ext { background: #f3e8ff; color: #6b21a8; }
     .toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 10px 12px; background: #eff6ff; border-radius: 8px; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; overflow-y: auto; padding: 16px; }
     .modal-content { background: white; border-radius: 14px; max-width: 550px; margin: 20px auto; padding: 18px; position: relative; }
@@ -45,6 +47,9 @@
     .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .stat-card { background: #f8fafc; padding: 14px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
     .stat-num { font-size: 24px; font-weight: 800; color: var(--primary); }
+    .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .chip { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 1100; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-align: center; max-width: 90%; }
   </style>
 </head>
@@ -54,6 +59,7 @@
 <div id="toast"></div>
 
 <div class="container">
+  <!-- SEKME 1: EV KÜTÜPHANESİNE KİTAP EKLE -->
   <div id="tab-scan" class="tab-content active">
     <div class="card">
       <div class="toggle-row">
@@ -64,13 +70,10 @@
         <input type="checkbox" id="batchMode" style="width:22px; height:22px; margin:0;">
       </div>
 
-      <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event)">
+      <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event, 'library')">
       <button class="btn btn-primary" onclick="document.getElementById('nativeCamInput').click()">
         📸 Kamera ile Barkod Fotoğrafı Çek
       </button>
-      <div style="font-size:12px; color:var(--muted); text-align:center; margin-top:8px;">
-        💡 Barkodu ekranın tam ortasına gelecek şekilde yakından ve net çekin.
-      </div>
 
       <div style="margin-top:14px; display:flex; gap:8px;">
         <input type="text" id="manualIsbn" inputmode="numeric" placeholder="Veya ISBN numarasını yazın..." style="margin:0;">
@@ -79,7 +82,7 @@
     </div>
 
     <div id="bookFormCard" class="card" style="display:none;">
-      <h3 style="margin-top:0;">📖 Kitap Bilgileri</h3>
+      <h3 style="margin-top:0;">📖 Ev Kütüphanesine Ekle</h3>
       <div style="display:flex; gap:12px; margin-bottom:12px;">
         <img id="fCover" src="" class="book-cover" alt="Kitap Kapağı">
         <div style="flex:1;">
@@ -92,15 +95,16 @@
       <label>Yazar</label>
       <input type="text" id="fAuthors" placeholder="Yazar adı ve soyadı">
       <div style="display:flex; gap:8px;">
-        <div style="flex:1;"><label>Yayınevi</label><input type="text" id="fPublisher" placeholder="Örn: Can Yayınları"></div>
-        <div style="width:105px;"><label>Sayfa Sayısı</label><input type="number" id="fPages" placeholder="0"></div>
+        <div style="flex:1;"><label>Yayınevi</label><input type="text" id="fPublisher"></div>
+        <div style="width:105px;"><label>Sayfa Sayısı</label><input type="number" id="fPages"></div>
       </div>
       <label>Kategori / Tür</label>
-      <input type="text" id="fCategory" placeholder="Örn: Roman, Bilim, Çocuk">
+      <input type="text" id="fCategory">
       <button class="btn btn-success" onclick="saveNewBook()">✅ Kütüphaneye Kaydet</button>
     </div>
   </div>
 
+  <!-- SEKME 2: EV KÜTÜPHANESİ -->
   <div id="tab-library" class="tab-content">
     <div class="card" style="padding:10px;">
       <input type="text" id="searchInput" placeholder="🔍 Kitap adı, yazar veya kategori ara..." onkeyup="renderBooks()" style="margin-bottom:8px;">
@@ -112,26 +116,113 @@
     <div id="bookList">Yükleniyor...</div>
   </div>
 
+  <!-- SEKME 3: OKUNAN KİTAPLAR (KÜTÜPHANE DIŞI + KÜTÜPHANE İÇİ) -->
+  <div id="tab-read" class="tab-content">
+    <div class="card" style="padding:12px;">
+      <button class="btn btn-purple" onclick="toggleExternalForm()">
+        ➕ Kütüphanede Olmayan Okuduğum Kitabı Ekle
+      </button>
+
+      <!-- Kütüphane Dışı Okunan Kitap Formu -->
+      <div id="externalReadForm" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
+        <label>Okuyan Aile Üyesi *</label>
+        <select id="extReader">
+          <option value="Fatih">Fatih</option>
+          <option value="Tuğba">Tuğba</option>
+          <option value="Alp Eren">Alp Eren</option>
+          <option value="Arden Bulut">Arden Bulut</option>
+        </select>
+
+        <!-- Kütüphane Dışı Barkod Tarama Butonu -->
+        <input type="file" id="extCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event, 'external')">
+        <button type="button" class="btn btn-outline" style="margin-bottom:12px; border-color:var(--purple); color:var(--purple);" onclick="document.getElementById('extCamInput').click()">
+          📸 Barkod Fotoğrafı Çekerek Bilgileri Getir
+        </button>
+
+        <label>ISBN (Varsa elle yazıp Getir'e basabilirsiniz)</label>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <input type="text" id="extIsbn" inputmode="numeric" placeholder="İsteğe bağlı ISBN..." style="margin:0;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="fetchForExternal()">Getir</button>
+        </div>
+
+        <label>Kitap Adı *</label>
+        <input type="text" id="extTitle" placeholder="Okuduğunuz kitabın adı">
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1;"><label>Yazar</label><input type="text" id="extAuthors" placeholder="Yazar"></div>
+          <div style="width:100px;"><label>Sayfa</label><input type="number" id="extPages" placeholder="0"></div>
+        </div>
+        <input type="hidden" id="extThumb" value="">
+
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1;"><label>Okuma / Bitiş Tarihi *</label><input type="date" id="extEndDate"></div>
+          <div style="width:130px;">
+            <label>Puan</label>
+            <select id="extRating">
+              <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+              <option value="4">⭐⭐⭐⭐ (4)</option>
+              <option value="3">⭐⭐⭐ (3)</option>
+              <option value="2">⭐⭐ (2)</option>
+              <option value="1">⭐ (1)</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Not / Özet / Alıntı</label>
+        <textarea id="extNotes" rows="2" placeholder="Kitapla ilgili notunuz..."></textarea>
+        <button class="btn btn-success" onclick="saveExternalRead()">💾 Okunanlara Kaydet</button>
+      </div>
+    </div>
+
+    <!-- Kişi ve Yıl Filtresi -->
+    <div class="card" style="padding:12px;">
+      <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">👤 OKUYAN KİŞİ</div>
+      <div class="chip-row" id="readerChips">
+        <button class="chip active" onclick="setReadReader('all', this)">Tümü</button>
+        <button class="chip" onclick="setReadReader('Fatih', this)">Fatih</button>
+        <button class="chip" onclick="setReadReader('Tuğba', this)">Tuğba</button>
+        <button class="chip" onclick="setReadReader('Alp Eren', this)">Alp Eren</button>
+        <button class="chip" onclick="setReadReader('Arden Bulut', this)">Arden Bulut</button>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">
+        <select id="yearFilter" onchange="renderReadList()" style="margin:0; flex:1;">
+          <option value="all">📅 Tüm Yıllar</option>
+        </select>
+        <select id="sourceFilter" onchange="renderReadList()" style="margin:0; flex:1;">
+          <option value="all">📚 Tüm Kaynaklar</option>
+          <option value="Kütüphane Dışı">🟣 Kütüphane Dışı</option>
+          <option value="Kitaplıkta">🟢 Ev Kütüphanesi</option>
+        </select>
+      </div>
+      <div id="readSummaryBar" style="margin-top:10px; font-size:13px; font-weight:700; color:var(--primary); text-align:center;"></div>
+    </div>
+
+    <div id="readBooksList"></div>
+  </div>
+
+  <!-- SEKME 4: ÖDÜNÇ -->
   <div id="tab-loans" class="tab-content">
     <div class="card">
       <h3 style="margin-top:0;">🤝 Dışarıda Olan Kitaplar</h3>
-      <p style="font-size:13px; color:var(--muted);">Bir kitabı ödünç vermek için "Kütüphane" sekmesinden ilgili kitaba dokunun.</p>
+      <p style="font-size:13px; color:var(--muted);">Bir kitabı ödünç vermek için "Kitaplık" sekmesinden ilgili kitaba dokunun.</p>
       <div id="loanList"></div>
     </div>
   </div>
 
+  <!-- SEKME 5: İSTATİSTİK -->
   <div id="tab-stats" class="tab-content">
     <div class="card">
       <h3 style="margin-top:0;">📊 Kütüphane Özeti</h3>
       <div class="stat-grid" id="generalStats"></div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0;">👨‍👩‍👦‍👦 Aile Okuma Karnesi</h3>
+      <h3 style="margin-top:0;">👨‍👩‍👦‍👦 Aile Okuma Karnesi (Tüm Okumalar)</h3>
       <div id="familyStats"></div>
     </div>
   </div>
 </div>
 
+<!-- EV KİTAPLIĞI DETAY MODALI -->
 <div id="bookModal" class="modal">
   <div class="modal-content">
     <button class="close-btn" onclick="closeModal()">✕</button>
@@ -168,8 +259,8 @@
         <option value="Arden Bulut">Arden Bulut</option>
       </select>
       <div style="display:flex; gap:8px;">
-        <div style="flex:1;"><label>Başlangıç Tarihi</label><input type="date" id="logStart"></div>
-        <div style="flex:1;"><label>Bitiş Tarihi</label><input type="date" id="logEnd"></div>
+        <div style="flex:1;"><label>Başlangıç</label><input type="date" id="logStart"></div>
+        <div style="flex:1;"><label>Bitiş</label><input type="date" id="logEnd"></div>
       </div>
       <label>Puan (1-5)</label>
       <select id="logRating">
@@ -192,8 +283,9 @@
 </div>
 
 <nav>
-  <button class="nav-item active" onclick="switchTab('scan', this)"><span class="nav-icon">📸</span>Tara</button>
-  <button class="nav-item" onclick="switchTab('library', this)"><span class="nav-icon">📚</span>Kütüphane</button>
+  <button class="nav-item active" onclick="switchTab('scan', this)"><span class="nav-icon">📸</span>Ekle</button>
+  <button class="nav-item" onclick="switchTab('library', this)"><span class="nav-icon">📚</span>Kitaplık</button>
+  <button class="nav-item" onclick="switchTab('read', this)"><span class="nav-icon">📖</span>Okunanlar</button>
   <button class="nav-item" onclick="switchTab('loans', this)"><span class="nav-icon">🤝</span>Ödünç</button>
   <button class="nav-item" onclick="switchTab('stats', this)"><span class="nav-icon">📊</span>İstatistik</button>
 </nav>
@@ -205,9 +297,12 @@
   let readingLogs = [];
   let currentBook = null;
   let currentFilter = 'all';
+  let selectedReadReader = 'all';
 
   window.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('logEnd').valueAsDate = new Date();
+    const today = new Date();
+    document.getElementById('logEnd').valueAsDate = today;
+    document.getElementById('extEndDate').valueAsDate = today;
     loadData();
   });
 
@@ -237,6 +332,7 @@
     document.getElementById('tab-' + tab).classList.add('active');
     el.classList.add('active');
     if (tab === 'library') renderBooks();
+    if (tab === 'read') { populateYearFilter(); renderReadList(); }
     if (tab === 'loans') renderLoans();
     if (tab === 'stats') renderStats();
   }
@@ -248,6 +344,8 @@
       libraryBooks = data.books || [];
       readingLogs = data.logs || [];
       renderBooks();
+      populateYearFilter();
+      renderReadList();
       renderLoans();
       renderStats();
     } catch (err) {
@@ -265,77 +363,63 @@
     return await res.json();
   }
 
-  // iOS Safari + Android Chrome Kesin Barkod Çözümleyici (Ham Piksel Luminance + Merkez Kırpma)
-  async function handleNativePhoto(event) {
+  // ORTAK BARKOD ÇÖZÜMLEYİCİ (target: 'library' veya 'external')
+  async function handleNativePhoto(event, target) {
     const file = event.target.files[0];
     if (!file) return;
     showToast("⏳ Barkod analiz ediliyor...");
 
     try {
       const img = await loadImageFromFile(file);
-      // Hem tam kareyi hem de merkeze odaklanmış (%65) kırpılmış kareyi 0° ve 90° açılarda tara
       const passes = [
         { crop: 1.0, angle: 0 },
         { crop: 1.0, angle: 90 },
         { crop: 0.65, angle: 0 },
         { crop: 0.65, angle: 90 }
       ];
-
       let detectedCode = null;
 
       for (const pass of passes) {
         const canvas = buildProcessedCanvas(img, pass.crop, pass.angle, 960);
-
-        // 1. Android Chrome Yerleşik BarcodeDetector
         if ('BarcodeDetector' in window) {
           try {
             const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
             const codes = await detector.detect(canvas);
-            if (codes.length > 0) {
-              detectedCode = codes[0].rawValue;
-              break;
-            }
+            if (codes.length > 0) { detectedCode = codes[0].rawValue; break; }
           } catch (e) {}
         }
-
-        // 2. iPhone Safari/Chrome Kesin Çözüm: Ham Piksel Dizisi ile ZXing Decoding
         if (!detectedCode && typeof ZXing !== 'undefined') {
           try {
             const ctx = canvas.getContext('2d');
             const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
             const luminances = new Uint8ClampedArray(canvas.width * canvas.height);
             const d = imgData.data;
-
             for (let i = 0, j = 0; i < d.length; i += 4, j++) {
-              // Yüksek kontrastlı gri tonlama (iOS'ta desteklenmeyen ctx.filter yerine manuel piksel hesabı)
               const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
               luminances[j] = lum < 128 ? Math.max(0, lum * 0.75) : Math.min(255, lum * 1.15);
             }
-
-            const source = new ZXing.PlanarYUVLuminanceSource(
-              luminances, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, false
-            );
+            const source = new ZXing.PlanarYUVLuminanceSource(luminances, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, false);
             const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(source));
             const hints = new Map();
             hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8]);
             hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
-
-            const reader = new ZXing.MultiFormatReader();
-            const result = reader.decode(bitmap, hints);
-            if (result && result.text) {
-              detectedCode = result.text;
-              break;
-            }
+            const result = new ZXing.MultiFormatReader().decode(bitmap, hints);
+            if (result && result.text) { detectedCode = result.text; break; }
           } catch (e) {}
         }
       }
 
       if (detectedCode) {
         if (navigator.vibrate) navigator.vibrate(100);
-        document.getElementById('manualIsbn').value = detectedCode;
-        lookupIsbn(detectedCode);
+        if (target === 'external') {
+          document.getElementById('extIsbn').value = detectedCode;
+          fetchForExternal();
+        } else {
+          document.getElementById('manualIsbn').value = detectedCode;
+          lookupIsbn(detectedCode);
+        }
       } else {
-        showToast("❌ Barkod okunamadı. Barkodu tam ortalayarak parlama olmadan çekin.");
+        showToast("❌ Barkod okunamadı. Parlama olmadan ve yakından çekin.");
       }
     } catch (err) {
       showToast("❌ Görsel hatası: " + err.message);
@@ -361,8 +445,7 @@
     const sx = Math.round((srcW - cropW) / 2);
     const sy = Math.round((srcH - cropH) / 2);
 
-    let dstW = cropW;
-    let dstH = cropH;
+    let dstW = cropW, dstH = cropH;
     if (Math.max(dstW, dstH) > maxSide) {
       const scale = maxSide / Math.max(dstW, dstH);
       dstW = Math.round(dstW * scale);
@@ -371,14 +454,8 @@
 
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (angle === 90) {
-      canvas.width = dstH;
-      canvas.height = dstW;
-    } else {
-      canvas.width = dstW;
-      canvas.height = dstH;
-    }
-
+    canvas.width = angle === 90 ? dstH : dstW;
+    canvas.height = angle === 90 ? dstW : dstH;
     ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.translate(canvas.width / 2, canvas.height / 2);
@@ -393,7 +470,7 @@
 
     const existing = libraryBooks.find(b => b.isbn === isbn);
     if (existing) {
-      showToast("Bu kitap zaten kütüphanede! Detay açılıyor...");
+      showToast("Bu kitap zaten kitaplıkta! Detay açılıyor...");
       openBookModalByIsbn(isbn);
       return;
     }
@@ -447,13 +524,154 @@
     showToast("💾 Kaydediliyor...");
     const res = await postToApi({ action: 'addBook', book: book });
     if (res.success) {
-      showToast("📚 Kitap kütüphaneye eklendi!");
+      showToast("📚 Kitap kitaplığa eklendi!");
       document.getElementById('bookFormCard').style.display = 'none';
       document.getElementById('manualIsbn').value = '';
       loadData();
     } else {
       showToast(res.message);
     }
+  }
+
+  // KÜTÜPHANE DIŞI OKUNAN KİTAP İŞLEMLERİ
+  function toggleExternalForm() {
+    const form = document.getElementById('externalReadForm');
+    form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  }
+
+  async function fetchForExternal() {
+    const isbn = String(document.getElementById('extIsbn').value || '').replace(/[^0-9X]/gi, '');
+    if (isbn.length < 10) return showToast("⚠️ Geçerli bir ISBN girin.");
+    showToast("🔍 Kitap bilgisi getiriliyor: " + isbn);
+    try {
+      const response = await fetch(API_URL + '?isbn=' + isbn, { redirect: 'follow' });
+      const res = await response.json();
+      if (res.found) {
+        document.getElementById('extTitle').value = res.title || '';
+        document.getElementById('extAuthors').value = res.authors || '';
+        document.getElementById('extPages').value = res.pageCount || '';
+        document.getElementById('extThumb').value = res.thumbnail || '';
+        showToast("✅ Bilgiler dolduruldu: " + res.title);
+      } else {
+        showToast("⚠️ Kayıt bulunamadı, bilgileri elle yazabilirsiniz.");
+      }
+    } catch (e) {
+      showToast("⚠️ Bilgi çekilemedi, elle yazabilirsiniz.");
+    }
+  }
+
+  async function saveExternalRead() {
+    const title = document.getElementById('extTitle').value.trim();
+    if (!title) return showToast("Lütfen kitap adını girin.");
+    const endDate = document.getElementById('extEndDate').value;
+    if (!endDate) return showToast("Lütfen okuma/bitiş tarihini seçin.");
+
+    const log = {
+      isbn: document.getElementById('extIsbn').value.trim() || ('DIS-' + Date.now()),
+      title: title,
+      authors: document.getElementById('extAuthors').value.trim(),
+      pageCount: document.getElementById('extPages').value,
+      thumbnail: document.getElementById('extThumb').value,
+      reader: document.getElementById('extReader').value,
+      startDate: '',
+      endDate: endDate,
+      rating: document.getElementById('extRating').value,
+      notes: document.getElementById('extNotes').value.trim(),
+      source: 'Kütüphane Dışı'
+    };
+
+    showToast("💾 Okunanlara kaydediliyor...");
+    const res = await postToApi({ action: 'addLog', log: log });
+    if (res.success) {
+      showToast("📖 Okunan kitaplar listesine eklendi!");
+      document.getElementById('extIsbn').value = '';
+      document.getElementById('extTitle').value = '';
+      document.getElementById('extAuthors').value = '';
+      document.getElementById('extPages').value = '';
+      document.getElementById('extThumb').value = '';
+      document.getElementById('extNotes').value = '';
+      document.getElementById('externalReadForm').style.display = 'none';
+      loadData();
+    }
+  }
+
+  function setReadReader(reader, el) {
+    selectedReadReader = reader;
+    document.querySelectorAll('#readerChips .chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderReadList();
+  }
+
+  function populateYearFilter() {
+    const select = document.getElementById('yearFilter');
+    const currentVal = select.value;
+    const years = new Set([String(new Date().getFullYear())]);
+    readingLogs.forEach(l => {
+      if (l.endDate && l.endDate.length >= 4) years.add(l.endDate.substring(0, 4));
+      else if (l.startDate && l.startDate.length >= 4) years.add(l.startDate.substring(0, 4));
+    });
+    const sortedYears = [...years].sort((a, b) => b.localeCompare(a));
+    select.innerHTML = '<option value="all">📅 Tüm Yıllar</option>' +
+      sortedYears.map(y => `<option value="${y}">📅 ${y} Yılı</option>`).join('');
+    if ([...select.options].some(o => o.value === currentVal)) select.value = currentVal;
+  }
+
+  function renderReadList() {
+    const yr = document.getElementById('yearFilter').value;
+    const src = document.getElementById('sourceFilter').value;
+    const list = document.getElementById('readBooksList');
+
+    const filtered = readingLogs.filter(l => {
+      const matchReader = selectedReadReader === 'all' || l.reader === selectedReadReader;
+      const logYear = (l.endDate || l.startDate || '').substring(0, 4);
+      const matchYear = yr === 'all' || logYear === yr;
+      const itemSource = l.source || (libraryBooks.some(b => b.isbn === l.isbn) ? 'Kitaplıkta' : 'Kütüphane Dışı');
+      const matchSrc = src === 'all' || itemSource === src;
+      return matchReader && matchYear && matchSrc;
+    });
+
+    let totalPages = 0;
+    filtered.forEach(l => {
+      const bk = libraryBooks.find(b => b.isbn === l.isbn);
+      const p = Number(l.pageCount || (bk ? bk.pageCount : 0) || 0);
+      totalPages += p;
+    });
+
+    document.getElementById('readSummaryBar').innerText =
+      `Filtrelenen: ${filtered.length} kitap • ${totalPages.toLocaleString('tr-TR')} sayfa`;
+
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Seçili filtreye uygun okuma kaydı bulunamadı.</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(l => {
+      const bk = libraryBooks.find(b => b.isbn === l.isbn);
+      const thumb = l.thumbnail || (bk ? bk.thumbnail : '') || 'https://via.placeholder.com/60x90?text=Kitap';
+      const author = l.authors || (bk ? bk.authors : '') || 'Yazar belirtilmemiş';
+      const pages = l.pageCount || (bk ? bk.pageCount : '');
+      const isExt = (l.source === 'Kütüphane Dışı') || !bk;
+      const badge = isExt
+        ? '<span class="badge badge-ext">🟣 Kütüphane Dışı</span>'
+        : '<span class="badge badge-ok">🟢 Ev Kitaplığı</span>';
+      const dateStr = l.endDate || l.startDate || 'Tarih yok';
+
+      return `
+        <div class="card book-item" ${bk ? `onclick="openBookModalByIsbn('${escapeHtml(bk.isbn)}')"` : ''}>
+          <img src="${escapeHtml(thumb)}" class="book-cover" alt="Kapak">
+          <div class="book-info">
+            <div class="book-title">${escapeHtml(l.title)}</div>
+            <div class="book-author">${escapeHtml(author)} ${pages ? `• ${pages} sf.` : ''}</div>
+            <div style="margin-bottom:5px;">
+              <span class="badge" style="background:#eff6ff; color:var(--primary);">👤 ${escapeHtml(l.reader)}</span>
+              <span style="font-size:11px; color:var(--muted); margin-left:4px;">📅 ${escapeHtml(dateStr)}</span>
+              ${badge}
+            </div>
+            <div style="font-size:12px;">${'⭐'.repeat(Number(l.rating) || 5)} ${l.notes ? `<span style="color:var(--muted);">— ${escapeHtml(l.notes)}</span>` : ''}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   function setFilter(flt) {
@@ -545,11 +763,15 @@
     const log = {
       isbn: currentBook.isbn,
       title: currentBook.title,
+      authors: currentBook.authors || '',
+      pageCount: currentBook.pageCount || '',
+      thumbnail: currentBook.thumbnail || '',
       reader: document.getElementById('logReader').value,
       startDate: document.getElementById('logStart').value,
       endDate: document.getElementById('logEnd').value,
       rating: document.getElementById('logRating').value,
-      notes: document.getElementById('logNotes').value.trim()
+      notes: document.getElementById('logNotes').value.trim(),
+      source: 'Kitaplıkta'
     };
     await postToApi({ action: 'addLog', log: log });
     showToast("✍️ Okuma kaydı ve yorum eklendi!");
@@ -601,7 +823,7 @@
     const loanedCount = libraryBooks.filter(b => b.status === 'Ödünç Verildi').length;
 
     document.getElementById('generalStats').innerHTML = `
-      <div class="stat-card"><div class="stat-num">${totalBooks}</div><div style="font-size:12px;">Toplam Kitap</div></div>
+      <div class="stat-card"><div class="stat-num">${totalBooks}</div><div style="font-size:12px;">Ev Kitaplığı</div></div>
       <div class="stat-card"><div class="stat-num">${totalLogs}</div><div style="font-size:12px;">Toplam Okuma</div></div>
       <div class="stat-card"><div class="stat-num">${loanedCount}</div><div style="font-size:12px;">Ödünçte</div></div>
       <div class="stat-card"><div class="stat-num">${totalBooks - loanedCount}</div><div style="font-size:12px;">Kitaplıkta</div></div>
@@ -613,7 +835,7 @@
       let pages = 0;
       mLogs.forEach(l => {
         const bk = libraryBooks.find(b => b.isbn === l.isbn);
-        if (bk && bk.pageCount) pages += Number(bk.pageCount);
+        pages += Number(l.pageCount || (bk ? bk.pageCount : 0) || 0);
       });
       return `
         <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border);">
