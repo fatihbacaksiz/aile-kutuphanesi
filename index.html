@@ -123,7 +123,6 @@
         ➕ Kütüphanede Olmayan Okuduğum Kitabı Ekle
       </button>
 
-      <!-- Kütüphane Dışı Okunan Kitap Formu -->
       <div id="externalReadForm" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
         <label>Okuyan Aile Üyesi *</label>
         <select id="extReader">
@@ -133,7 +132,6 @@
           <option value="Arden Bulut">Arden Bulut</option>
         </select>
 
-        <!-- Kütüphane Dışı Barkod Tarama Butonu -->
         <input type="file" id="extCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event, 'external')">
         <button type="button" class="btn btn-outline" style="margin-bottom:12px; border-color:var(--purple); color:var(--purple);" onclick="document.getElementById('extCamInput').click()">
           📸 Barkod Fotoğrafı Çekerek Bilgileri Getir
@@ -211,12 +209,37 @@
 
   <!-- SEKME 5: İSTATİSTİK -->
   <div id="tab-stats" class="tab-content">
+    <div class="card" style="padding:12px;">
+      <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">⏱️ ZAMAN FİLTRESİ</div>
+      <div style="display:flex; gap:8px;">
+        <select id="statsYearFilter" onchange="renderStats()" style="margin:0; flex:1;">
+          <option value="all">📅 Tüm Yıllar</option>
+        </select>
+        <select id="statsMonthFilter" onchange="renderStats()" style="margin:0; flex:1;">
+          <option value="all">🗓️ Tüm Aylar</option>
+          <option value="01">Ocak</option>
+          <option value="02">Şubat</option>
+          <option value="03">Mart</option>
+          <option value="04">Nisan</option>
+          <option value="05">Mayıs</option>
+          <option value="06">Haziran</option>
+          <option value="07">Temmuz</option>
+          <option value="08">Ağustos</option>
+          <option value="09">Eylül</option>
+          <option value="10">Ekim</option>
+          <option value="11">Kasım</option>
+          <option value="12">Aralık</option>
+        </select>
+      </div>
+      <div id="statsPeriodLabel" style="margin-top:8px; font-size:12px; font-weight:600; color:var(--primary); text-align:center;"></div>
+    </div>
+
     <div class="card">
       <h3 style="margin-top:0;">📊 Kütüphane Özeti</h3>
       <div class="stat-grid" id="generalStats"></div>
     </div>
     <div class="card">
-      <h3 style="margin-top:0;">👨‍👩‍👦‍👦 Aile Okuma Karnesi (Tüm Okumalar)</h3>
+      <h3 style="margin-top:0;">👨‍👩‍👦‍👦 Aile Okuma Karnesi</h3>
       <div id="familyStats"></div>
     </div>
   </div>
@@ -332,9 +355,9 @@
     document.getElementById('tab-' + tab).classList.add('active');
     el.classList.add('active');
     if (tab === 'library') renderBooks();
-    if (tab === 'read') { populateYearFilter(); renderReadList(); }
+    if (tab === 'read') { populateYearFilters(); renderReadList(); }
     if (tab === 'loans') renderLoans();
-    if (tab === 'stats') renderStats();
+    if (tab === 'stats') { populateYearFilters(); renderStats(); }
   }
 
   async function loadData() {
@@ -344,7 +367,7 @@
       libraryBooks = data.books || [];
       readingLogs = data.logs || [];
       renderBooks();
-      populateYearFilter();
+      populateYearFilters();
       renderReadList();
       renderLoans();
       renderStats();
@@ -363,7 +386,7 @@
     return await res.json();
   }
 
-  // ORTAK BARKOD ÇÖZÜMLEYİCİ (target: 'library' veya 'external')
+  // ORTAK BARKOD ÇÖZÜMLEYİCİ
   async function handleNativePhoto(event, target) {
     const file = event.target.files[0];
     if (!file) return;
@@ -602,18 +625,23 @@
     renderReadList();
   }
 
-  function populateYearFilter() {
-    const select = document.getElementById('yearFilter');
-    const currentVal = select.value;
+  function populateYearFilters() {
     const years = new Set([String(new Date().getFullYear())]);
     readingLogs.forEach(l => {
       if (l.endDate && l.endDate.length >= 4) years.add(l.endDate.substring(0, 4));
       else if (l.startDate && l.startDate.length >= 4) years.add(l.startDate.substring(0, 4));
     });
     const sortedYears = [...years].sort((a, b) => b.localeCompare(a));
-    select.innerHTML = '<option value="all">📅 Tüm Yıllar</option>' +
+    const optionsHtml = '<option value="all">📅 Tüm Yıllar</option>' +
       sortedYears.map(y => `<option value="${y}">📅 ${y} Yılı</option>`).join('');
-    if ([...select.options].some(o => o.value === currentVal)) select.value = currentVal;
+
+    ['yearFilter', 'statsYearFilter'].forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = optionsHtml;
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    });
   }
 
   function renderReadList() {
@@ -818,20 +846,43 @@
   }
 
   function renderStats() {
+    const selYear = document.getElementById('statsYearFilter').value;
+    const selMonth = document.getElementById('statsMonthFilter').value;
+    const monthNames = {
+      '01': 'Ocak', '02': 'Şubat', '03': 'Mart', '04': 'Nisan',
+      '05': 'Mayıs', '06': 'Haziran', '07': 'Temmuz', '08': 'Ağustos',
+      '09': 'Eylül', '10': 'Ekim', '11': 'Kasım', '12': 'Aralık'
+    };
+
+    const filteredLogs = readingLogs.filter(l => {
+      const d = l.endDate || l.startDate || '';
+      const y = d.substring(0, 4);
+      const m = d.substring(5, 7);
+      const matchY = selYear === 'all' || y === selYear;
+      const matchM = selMonth === 'all' || m === selMonth;
+      return matchY && matchM;
+    });
+
+    let labelParts = [];
+    if (selYear !== 'all') labelParts.push(selYear);
+    if (selMonth !== 'all') labelParts.push(monthNames[selMonth]);
+    document.getElementById('statsPeriodLabel').innerText =
+      labelParts.length > 0 ? `Seçili Dönem: ${labelParts.join(' ')}` : 'Seçili Dönem: Tüm Zamanlar';
+
     const totalBooks = libraryBooks.length;
-    const totalLogs = readingLogs.length;
+    const periodReads = filteredLogs.length;
     const loanedCount = libraryBooks.filter(b => b.status === 'Ödünç Verildi').length;
 
     document.getElementById('generalStats').innerHTML = `
       <div class="stat-card"><div class="stat-num">${totalBooks}</div><div style="font-size:12px;">Ev Kitaplığı</div></div>
-      <div class="stat-card"><div class="stat-num">${totalLogs}</div><div style="font-size:12px;">Toplam Okuma</div></div>
+      <div class="stat-card"><div class="stat-num">${periodReads}</div><div style="font-size:12px;">Dönem Okuması</div></div>
       <div class="stat-card"><div class="stat-num">${loanedCount}</div><div style="font-size:12px;">Ödünçte</div></div>
       <div class="stat-card"><div class="stat-num">${totalBooks - loanedCount}</div><div style="font-size:12px;">Kitaplıkta</div></div>
     `;
 
     const members = ['Fatih', 'Tuğba', 'Alp Eren', 'Arden Bulut'];
     document.getElementById('familyStats').innerHTML = members.map(m => {
-      const mLogs = readingLogs.filter(l => l.reader === m);
+      const mLogs = filteredLogs.filter(l => l.reader === m);
       let pages = 0;
       mLogs.forEach(l => {
         const bk = libraryBooks.find(b => b.isbn === l.isbn);
