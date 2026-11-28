@@ -2,621 +2,961 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#2563eb">
   <title>Aile Kütüphanesi</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" type="text/javascript"></script>
   <style>
-    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; -webkit-tap-highlight-color: transparent; }
-    .tab-active { color: #2563eb; border-bottom: 2px solid #2563eb; font-weight: 600; }
-    #reader video { border-radius: 12px; object-fit: cover; }
+    :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --success: #10b981; --warning: #f59e0b; --purple: #7c3aed; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
+    header { background: var(--primary); color: white; padding: 16px; text-align: center; font-weight: 700; font-size: 18px; position: sticky; top: 0; z-index: 100; }
+    .container { max-width: 600px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
+    .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn-primary { background: var(--primary); color: white; }
+    .btn-success { background: var(--success); color: white; }
+    .btn-purple { background: var(--purple); color: white; }
+    .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
+    .btn-sm { padding: 8px 12px; font-size: 13px; width: auto; }
+    input, select, textarea { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; font-size: 15px; margin-top: 4px; margin-bottom: 12px; background: #fff; }
+    label { font-size: 13px; font-weight: 600; color: var(--muted); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    nav { position: fixed; bottom: 0; left: 0; right: 0; height: 64px; background: #ffffff; border-top: 1px solid var(--border); display: flex; justify-content: space-around; align-items: center; z-index: 999; box-shadow: 0 -2px 8px rgba(0,0,0,0.05); }
+    .nav-item { border: none; background: none; color: var(--muted); font-size: 10px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; cursor: pointer; flex: 1; height: 100%; padding: 0; }
+    .nav-item.active { color: var(--primary); }
+    .nav-icon { font-size: 19px; }
+    .book-item { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+    .book-cover { width: 56px; height: 82px; object-fit: cover; border-radius: 6px; background: #e2e8f0; flex-shrink: 0; }
+    .book-info { flex: 1; }
+    .book-title { font-weight: 700; font-size: 15px; margin-bottom: 3px; }
+    .book-author { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
+    .badge-ok { background: #dcfce7; color: #166534; }
+    .badge-loan { background: #fef3c7; color: #92400e; }
+    .badge-ext { background: #f3e8ff; color: #6b21a8; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 10px 12px; background: #eff6ff; border-radius: 8px; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; overflow-y: auto; padding: 16px; }
+    .modal-content { background: white; border-radius: 14px; max-width: 550px; margin: 20px auto; padding: 18px; position: relative; }
+    .close-btn { position: absolute; right: 14px; top: 12px; font-size: 22px; border: none; background: none; cursor: pointer; color: var(--muted); }
+    .log-box { background: #f8fafc; border-left: 3px solid var(--primary); padding: 10px; border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+    .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .stat-card { background: #f8fafc; padding: 14px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
+    .stat-num { font-size: 24px; font-weight: 800; color: var(--primary); }
+    .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
+    .chip { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+    .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 1100; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-align: center; max-width: 90%; }
   </style>
 </head>
-<body class="pb-24 text-slate-800">
+<body>
 
-  <!-- Üst Başlık -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 px-4 py-3 flex items-center justify-between shadow-sm">
-    <div class="flex items-center gap-2">
-      <span class="text-2xl">📚</span>
-      <div>
-        <h1 class="font-bold text-lg text-slate-900 leading-tight">Aile Kütüphanesi</h1>
-        <p class="text-xs text-slate-500" id="syncStatus">Bağlanıyor...</p>
+<header>📚 Aile Kütüphanesi</header>
+<div id="toast"></div>
+
+<div class="container">
+  <!-- SEKME 1: EV KÜTÜPHANESİNE KİTAP EKLE -->
+  <div id="tab-scan" class="tab-content active">
+    <div class="card">
+      <div class="toggle-row">
+        <div>
+          <div style="font-weight:700; font-size:14px;">⚡ Seri Tarama Modu</div>
+          <div style="font-size:12px; color:var(--muted);">Barkod okununca onay sormadan direkt kaydeder</div>
+        </div>
+        <input type="checkbox" id="batchMode" style="width:22px; height:22px; margin:0;">
+      </div>
+
+      <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event, 'library')">
+      <button class="btn btn-primary" onclick="document.getElementById('nativeCamInput').click()">
+        📸 Kamera ile Barkod Fotoğrafı Çek
+      </button>
+
+      <div style="margin-top:14px; display:flex; gap:8px;">
+        <input type="text" id="manualIsbn" inputmode="numeric" placeholder="Veya ISBN numarasını yazın..." style="margin:0;">
+        <button class="btn btn-primary btn-sm" onclick="lookupIsbn(document.getElementById('manualIsbn').value)">Ara</button>
       </div>
     </div>
-    <button onclick="loadLibraryData()" class="p-2 text-slate-500 hover:text-blue-600 rounded-full hover:bg-slate-100" title="Yenile">
-      🔄
-    </button>
-  </header>
 
-  <!-- Ana İçerik Alanı -->
-  <main class="max-w-xl mx-auto p-4">
+    <div id="bookFormCard" class="card" style="display:none;">
+      <h3 style="margin-top:0;">📖 Ev Kütüphanesine Ekle</h3>
+      <div style="display:flex; gap:12px; margin-bottom:12px;">
+        <img id="fCover" src="" class="book-cover" alt="Kitap Kapağı">
+        <div style="flex:1;">
+          <label>ISBN Numarası</label>
+          <input type="text" id="fIsbn" readonly style="background:#f1f5f9;">
+        </div>
+      </div>
+      <label>Kitap Adı *</label>
+      <input type="text" id="fTitle" placeholder="Kitabın tam adını girin">
+      <label>Yazar</label>
+      <input type="text" id="fAuthors" placeholder="Yazar adı ve soyadı">
+      <div style="display:flex; gap:8px;">
+        <div style="flex:1;"><label>Yayınevi</label><input type="text" id="fPublisher"></div>
+        <div style="width:105px;"><label>Sayfa Sayısı</label><input type="number" id="fPages"></div>
+      </div>
+      <label>Kategori / Tür</label>
+      <input type="text" id="fCategory">
+      <button class="btn btn-success" onclick="saveNewBook()">✅ Kütüphaneye Kaydet</button>
+    </div>
+  </div>
 
-    <!-- SEKME 1: KİTAPLIĞIM -->
-    <section id="tab-library" class="space-y-4">
-      <div class="flex gap-2">
-        <input type="text" id="searchInput" oninput="renderBooks()" placeholder="Kitap, yazar veya yayınevi ara..." class="w-full px-4 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:border-blue-500">
-        <select id="statusFilter" onchange="renderBooks()" class="px-3 py-2.5 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none">
-          <option value="ALL">Tümü</option>
-          <option value="Kitaplıkta">Kitaplıkta</option>
-          <option value="Ödünç Verildi">Ödünçte</option>
+  <!-- SEKME 2: EV KÜTÜPHANESİ -->
+  <div id="tab-library" class="tab-content">
+    <div class="card" style="padding:10px;">
+      <input type="text" id="searchInput" placeholder="🔍 Kitap adı, yazar veya kategori ara..." onkeyup="renderBooks()" style="margin-bottom:8px;">
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-sm btn-primary" id="flt-all" onclick="setFilter('all')">Tümü</button>
+        <button class="btn btn-sm btn-outline" id="flt-loan" onclick="setFilter('loan')">🤝 Ödünç Verilenler</button>
+      </div>
+    </div>
+    <div id="bookList">Yükleniyor...</div>
+  </div>
+
+  <!-- SEKME 3: OKUNAN KİTAPLAR (KÜTÜPHANE DIŞI + KÜTÜPHANE İÇİ) -->
+  <div id="tab-read" class="tab-content">
+    <div class="card" style="padding:12px;">
+      <button class="btn btn-purple" onclick="toggleExternalForm()">
+        ➕ Kütüphanede Olmayan Okuduğum Kitabı Ekle
+      </button>
+
+      <div id="externalReadForm" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
+        <label>Okuyan Aile Üyesi *</label>
+        <select id="extReader">
+          <option value="Fatih">Fatih</option>
+          <option value="Tuğba">Tuğba</option>
+          <option value="Alp Eren">Alp Eren</option>
+          <option value="Arden Bulut">Arden Bulut</option>
         </select>
-      </div>
-      <div id="booksContainer" class="space-y-3"></div>
-    </section>
 
-    <!-- SEKME 2: KİTAP EKLE (BARKOD & AKILLI ARAMA) -->
-    <section id="tab-add" class="hidden space-y-4">
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <div class="flex items-center justify-between">
-          <h2 class="font-semibold text-slate-800">Barkod Okut veya ISBN Gir</h2>
-          <button id="btnToggleCam" onclick="toggleScanner()" class="px-3 py-1.5 bg-blue-600 text-white text-xs font-medium rounded-lg hover:bg-blue-700">
-            📷 Kamerayı Aç
-          </button>
-        </div>
-        <div id="reader" class="hidden w-full overflow-hidden rounded-xl bg-black"></div>
-        <div class="flex gap-2">
-          <input type="text" id="isbnInput" placeholder="Örn: 9786253895686" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono">
-          <button onclick="lookupISBN()" id="btnSearchIsbn" class="px-4 py-2.5 bg-slate-800 text-white text-sm font-medium rounded-xl hover:bg-slate-900 whitespace-nowrap">
-            Bilgileri Getir
-          </button>
-        </div>
-
-        <!-- Otomatik Bulunamazsa Devreye Giren Akıllı Köprü Kutusu -->
-        <div id="fallbackHelper" class="hidden p-3 bg-amber-50 border border-amber-200 rounded-xl space-y-2.5">
-          <p class="text-xs text-amber-800 font-medium">Bu kitap uluslararası açık API'lerde henüz yok. Tek tıkla yerli kaynaklardan künyesini çekebilirsiniz:</p>
-          <div class="flex flex-wrap gap-2">
-            <a id="linkGoogleSearch" href="#" target="_blank" class="flex-1 text-center py-2 px-3 bg-white border border-amber-300 text-amber-900 rounded-lg text-xs font-semibold hover:bg-amber-100">
-              🌐 Google'da Ara
-            </a>
-            <a id="linkKitapyurdu" href="#" target="_blank" class="flex-1 text-center py-2 px-3 bg-white border border-amber-300 text-amber-900 rounded-lg text-xs font-semibold hover:bg-amber-100">
-              📙 Kitapyurdu'nda Aç
-            </a>
-          </div>
-          <button onclick="smartPasteFromClipboard()" class="w-full py-2 px-3 bg-amber-600 text-white rounded-lg text-xs font-semibold hover:bg-amber-700">
-            📋 Kopyaladığım Künyeyi Kutulara Otomatik Dağıt
-          </button>
-        </div>
-      </div>
-
-      <!-- Kitap Detay Formu -->
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <div class="flex gap-3 items-start">
-          <img id="previewThumb" src="https://via.placeholder.com/80x115?text=Kapak" class="w-16 h-24 object-cover rounded-lg border border-slate-200 bg-slate-100 shrink-0">
-          <div class="w-full space-y-2">
-            <div>
-              <label class="text-xs font-medium text-slate-500">Kitap Adı *</label>
-              <input type="text" id="bookTitle" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-            </div>
-            <div>
-              <label class="text-xs font-medium text-slate-500">Yazar</label>
-              <input type="text" id="bookAuthors" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-xs font-medium text-slate-500">Yayınevi</label>
-            <input type="text" id="bookPublisher" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-500">Sayfa Sayısı</label>
-            <input type="number" id="bookPages" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-xs font-medium text-slate-500">Kategori</label>
-            <input type="text" id="bookCategory" placeholder="Roman, Bilim, Tarih..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-500">Kapak URL</label>
-            <input type="text" id="bookThumbUrl" oninput="document.getElementById('previewThumb').src = this.value || 'https://via.placeholder.com/80x115?text=Kapak'" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-          </div>
-        </div>
-
-        <button onclick="saveNewBook()" id="btnSaveBook" class="w-full py-3 bg-emerald-600 text-white font-semibold rounded-xl hover:bg-emerald-700 text-sm shadow-sm">
-          ✅ Kütüphaneye Kaydet
+        <input type="file" id="extCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event, 'external')">
+        <button type="button" class="btn btn-outline" style="margin-bottom:12px; border-color:var(--purple); color:var(--purple);" onclick="document.getElementById('extCamInput').click()">
+          📸 Barkod Fotoğrafı Çekerek Bilgileri Getir
         </button>
-      </div>
-    </section>
 
-    <!-- SEKME 3: OKUMA GÜNLÜĞÜ -->
-    <section id="tab-logs" class="hidden space-y-4">
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm space-y-3">
-        <h2 class="font-semibold text-slate-800">Yeni Okuma Kaydı Ekle</h2>
-        <div>
-          <label class="text-xs font-medium text-slate-500">Kütüphaneden Seç veya Kitap Adı Yaz</label>
-          <select id="logBookSelect" onchange="onSelectBookForLog()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white mb-2">
-            <option value="">-- Kütüphane Dışı Kitap (Elle Gir) --</option>
-          </select>
-          <input type="text" id="logTitle" placeholder="Kitap Adı *" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
+        <label>ISBN (Varsa elle yazıp Getir'e basabilirsiniz)</label>
+        <div style="display:flex; gap:8px; margin-bottom:8px;">
+          <input type="text" id="extIsbn" inputmode="numeric" placeholder="İsteğe bağlı ISBN..." style="margin:0;">
+          <button type="button" class="btn btn-primary btn-sm" onclick="fetchForExternal()">Getir</button>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-xs font-medium text-slate-500">Okuyan Kişi *</label>
-            <select id="logReader" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
-              <option value="Fatih">Fatih</option>
-              <option value="Eşim">Eşim</option>
-              <option value="Çocuk 1">Çocuk 1</option>
-              <option value="Çocuk 2">Çocuk 2</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-500">Sayfa Sayısı</label>
-            <input type="number" id="logPages" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-          </div>
+
+        <label>Kitap Adı *</label>
+        <input type="text" id="extTitle" placeholder="Okuduğunuz kitabın adı">
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1;"><label>Yazar</label><input type="text" id="extAuthors" placeholder="Yazar"></div>
+          <div style="width:100px;"><label>Sayfa</label><input type="number" id="extPages" placeholder="0"></div>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="text-xs font-medium text-slate-500">Başlangıç</label>
-            <input type="date" id="logStart" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-          </div>
-          <div>
-            <label class="text-xs font-medium text-slate-500">Bitiş</label>
-            <input type="date" id="logEnd" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
-          </div>
-        </div>
-        <div>
-          <label class="text-xs font-medium text-slate-500">Puan & Notlar</label>
-          <div class="flex gap-2">
-            <select id="logRating" class="px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
+        <input type="hidden" id="extThumb" value="">
+
+        <div style="display:flex; gap:8px;">
+          <div style="flex:1;"><label>Okuma / Bitiş Tarihi *</label><input type="date" id="extEndDate"></div>
+          <div style="width:130px;">
+            <label>Puan</label>
+            <select id="extRating">
               <option value="5">⭐⭐⭐⭐⭐ (5)</option>
               <option value="4">⭐⭐⭐⭐ (4)</option>
               <option value="3">⭐⭐⭐ (3)</option>
               <option value="2">⭐⭐ (2)</option>
               <option value="1">⭐ (1)</option>
             </select>
-            <input type="text" id="logNotes" placeholder="Kısa değerlendirme..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm">
           </div>
         </div>
-        <button onclick="saveReadingLog()" id="btnSaveLog" class="w-full py-2.5 bg-blue-600 text-white font-semibold rounded-xl hover:bg-blue-700 text-sm">
-          📖 Okuma Kaydını Ekle
-        </button>
+
+        <label>Not / Özet / Alıntı</label>
+        <textarea id="extNotes" rows="2" placeholder="Kitapla ilgili notunuz..."></textarea>
+        <button class="btn btn-success" onclick="saveExternalRead()">💾 Okunanlara Kaydet</button>
       </div>
-      <div id="logsContainer" class="space-y-3"></div>
-    </section>
+    </div>
 
-    <!-- SEKME 4: İSTATİSTİKLER -->
-    <section id="tab-stats" class="hidden space-y-4">
-      <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex gap-2">
-        <select id="statYear" onchange="renderStats()" class="w-1/2 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
-          <option value="ALL">Tüm Yıllar</option>
-          <option value="2026" selected>2026</option>
-          <option value="2025">2025</option>
+    <!-- Kişi ve Yıl Filtresi -->
+    <div class="card" style="padding:12px;">
+      <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">👤 OKUYAN KİŞİ</div>
+      <div class="chip-row" id="readerChips">
+        <button class="chip active" onclick="setReadReader('all', this)">Tümü</button>
+        <button class="chip" onclick="setReadReader('Fatih', this)">Fatih</button>
+        <button class="chip" onclick="setReadReader('Tuğba', this)">Tuğba</button>
+        <button class="chip" onclick="setReadReader('Alp Eren', this)">Alp Eren</button>
+        <button class="chip" onclick="setReadReader('Arden Bulut', this)">Arden Bulut</button>
+      </div>
+
+      <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">
+        <select id="yearFilter" onchange="renderReadList()" style="margin:0; flex:1;">
+          <option value="all">📅 Tüm Yıllar</option>
         </select>
-        <select id="statMonth" onchange="renderStats()" class="w-1/2 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
-          <option value="ALL">Tüm Aylar</option>
-          <option value="01">Ocak</option><option value="02">Şubat</option><option value="03">Mart</option>
-          <option value="04">Nisan</option><option value="05">Mayıs</option><option value="06">Haziran</option>
-          <option value="07">Temmuz</option><option value="08">Ağustos</option><option value="09">Eylül</option>
-          <option value="10">Ekim</option><option value="11">Kasım</option><option value="12">Aralık</option>
+        <select id="sourceFilter" onchange="renderReadList()" style="margin:0; flex:1;">
+          <option value="all">📚 Tüm Kaynaklar</option>
+          <option value="Kütüphane Dışı">🟣 Kütüphane Dışı</option>
+          <option value="Kitaplıkta">🟢 Ev Kütüphanesi</option>
         </select>
       </div>
-      <div id="statsContainer" class="space-y-3"></div>
-    </section>
+      <div id="readSummaryBar" style="margin-top:10px; font-size:13px; font-weight:700; color:var(--primary); text-align:center;"></div>
+    </div>
 
-  </main>
+    <div id="readBooksList"></div>
+  </div>
 
-  <!-- Alt Navigasyon -->
-  <nav class="fixed bottom-0 inset-x-0 bg-white border-t border-slate-200 flex justify-around py-2 z-30 text-xs text-slate-500">
-    <button onclick="switchTab('library')" id="nav-library" class="flex flex-col items-center py-1 px-3 tab-active">
-      <span class="text-lg">📚</span><span>Kitaplık</span>
-    </button>
-    <button onclick="switchTab('add')" id="nav-add" class="flex flex-col items-center py-1 px-3">
-      <span class="text-lg">➕</span><span>Ekle</span>
-    </button>
-    <button onclick="switchTab('logs')" id="nav-logs" class="flex flex-col items-center py-1 px-3">
-      <span class="text-lg">📖</span><span>Okumalar</span>
-    </button>
-    <button onclick="switchTab('stats')" id="nav-stats" class="flex flex-col items-center py-1 px-3">
-      <span class="text-lg">📊</span><span>İstatistik</span>
-    </button>
-  </nav>
+  <!-- SEKME 4: ÖDÜNÇ -->
+  <div id="tab-loans" class="tab-content">
+    <div class="card">
+      <h3 style="margin-top:0;">🤝 Dışarıda Olan Kitaplar</h3>
+      <p style="font-size:13px; color:var(--muted);">Bir kitabı ödünç vermek için "Kitaplık" sekmesinden ilgili kitaba dokunun.</p>
+      <div id="loanList"></div>
+    </div>
+  </div>
 
-  <script>
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbygbcCRmnIAJp7MI8GCemv1RejE-5OL7BiHI4ov5j6poQTV90mzM_U7TXKz-_tPJFKY/exec';
+  <!-- SEKME 5: İSTATİSTİK -->
+  <div id="tab-stats" class="tab-content">
+    <div class="card" style="padding:12px;">
+      <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">⏱️ ZAMAN FİLTRESİ</div>
+      <div style="display:flex; gap:8px;">
+        <select id="statsYearFilter" onchange="renderStats()" style="margin:0; flex:1;">
+          <option value="all">📅 Tüm Yıllar</option>
+        </select>
+        <select id="statsMonthFilter" onchange="renderStats()" style="margin:0; flex:1;">
+          <option value="all">🗓️ Tüm Aylar</option>
+          <option value="01">Ocak</option>
+          <option value="02">Şubat</option>
+          <option value="03">Mart</option>
+          <option value="04">Nisan</option>
+          <option value="05">Mayıs</option>
+          <option value="06">Haziran</option>
+          <option value="07">Temmuz</option>
+          <option value="08">Ağustos</option>
+          <option value="09">Eylül</option>
+          <option value="10">Ekim</option>
+          <option value="11">Kasım</option>
+          <option value="12">Aralık</option>
+        </select>
+      </div>
+      <div id="statsPeriodLabel" style="margin-top:8px; font-size:12px; font-weight:600; color:var(--primary); text-align:center;"></div>
+    </div>
 
-    let libraryBooks = [];
-    let readingLogs = [];
-    let html5QrCode = null;
-    let isScanning = false;
+    <div class="card">
+      <h3 style="margin-top:0;">📊 Kütüphane Özeti</h3>
+      <div class="stat-grid" id="generalStats"></div>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0;">👨‍👩‍👦‍👦 Aile Okuma Karnesi</h3>
+      <div id="familyStats"></div>
+    </div>
+  </div>
+</div>
 
-    window.onload = () => {
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('logEnd').value = today;
-      loadLibraryData();
-    };
+<!-- EV KİTAPLIĞI DETAY MODALI -->
+<div id="bookModal" class="modal">
+  <div class="modal-content">
+    <button class="close-btn" onclick="closeModal()">✕</button>
+    <div style="display:flex; gap:12px; margin-bottom:14px;">
+      <img id="mCover" src="" class="book-cover" alt="Kapak">
+      <div>
+        <h3 id="mTitle" style="margin:0 0 4px 0;"></h3>
+        <div id="mAuthor" style="font-size:14px; color:var(--muted);"></div>
+        <div id="mMeta" style="font-size:12px; color:var(--muted); margin-top:4px;"></div>
+      </div>
+    </div>
 
-    function switchTab(tab) {
-      ['library', 'add', 'logs', 'stats'].forEach(t => {
-        document.getElementById('tab-' + t).classList.add('hidden');
-        document.getElementById('nav-' + t).classList.remove('tab-active');
-      });
-      document.getElementById('tab-' + tab).classList.remove('hidden');
-      document.getElementById('nav-' + tab).classList.add('tab-active');
-      if (tab !== 'add' && isScanning) toggleScanner();
+    <div style="background:#fffbeb; border:1px solid #fde68a; padding:12px; border-radius:10px; margin-bottom:16px;">
+      <div style="font-weight:700; font-size:14px; margin-bottom:8px;">🤝 Ödünç Durumu</div>
+      <div id="loanActiveBox" style="display:none;">
+        <p style="margin:0 0 8px 0; font-size:14px;">Bu kitap şu an <strong id="mBorrowerName"></strong> kişisinde (<span id="mBorrowDate"></span>).</p>
+        <button class="btn btn-success btn-sm" onclick="returnBook()">📥 İade Alındı Olarak İşaretle</button>
+      </div>
+      <div id="loanFormBox">
+        <div style="display:flex; gap:8px;">
+          <input type="text" id="borrowerInput" placeholder="Kime ödünç verildi?" style="margin:0;">
+          <button class="btn btn-primary btn-sm" onclick="lendBook()">Ödünç Ver</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="border-top:1px solid var(--border); padding-top:12px;">
+      <h4 style="margin:0 0 10px 0;">✍️ Okuma Kaydı & Yorum Ekle</h4>
+      <label>Okuyan Aile Üyesi</label>
+      <select id="logReader">
+        <option value="Fatih">Fatih</option>
+        <option value="Tuğba">Tuğba</option>
+        <option value="Alp Eren">Alp Eren</option>
+        <option value="Arden Bulut">Arden Bulut</option>
+      </select>
+      <div style="display:flex; gap:8px;">
+        <div style="flex:1;"><label>Başlangıç</label><input type="date" id="logStart"></div>
+        <div style="flex:1;"><label>Bitiş</label><input type="date" id="logEnd"></div>
+      </div>
+      <label>Puan (1-5)</label>
+      <select id="logRating">
+        <option value="5">⭐⭐⭐⭐⭐ (5 - Harika)</option>
+        <option value="4">⭐⭐⭐⭐ (4 - Çok İyi)</option>
+        <option value="3">⭐⭐⭐ (3 - Orta)</option>
+        <option value="2">⭐⭐ (2 - Zayıf)</option>
+        <option value="1">⭐ (1 - Beğenmedim)</option>
+      </select>
+      <label>Kitap Hakkındaki Yorum / Not</label>
+      <textarea id="logNotes" rows="3" placeholder="Bu kitap hakkında ne düşünüyorsun?"></textarea>
+      <button class="btn btn-primary" onclick="saveReadingLog()">💾 Okuma Kaydını Ekle</button>
+    </div>
+
+    <div style="margin-top:18px;">
+      <h4 style="margin:0 0 8px 0;">📜 Aile Okuma Geçmişi</h4>
+      <div id="mLogsList"></div>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button class="nav-item active" onclick="switchTab('scan', this)"><span class="nav-icon">📸</span>Ekle</button>
+  <button class="nav-item" onclick="switchTab('library', this)"><span class="nav-icon">📚</span>Kitaplık</button>
+  <button class="nav-item" onclick="switchTab('read', this)"><span class="nav-icon">📖</span>Okunanlar</button>
+  <button class="nav-item" onclick="switchTab('loans', this)"><span class="nav-icon">🤝</span>Ödünç</button>
+  <button class="nav-item" onclick="switchTab('stats', this)"><span class="nav-icon">📊</span>İstatistik</button>
+</nav>
+
+<script>
+  const API_URL = 'https://script.google.com/macros/s/AKfycbygbcCRmnIAJp7MI8GCemv1RejE-5OL7BiHI4ov5j6poQTV90mzM_U7TXKz-_tPJFKY/exec';
+
+  let libraryBooks = [];
+  let readingLogs = [];
+  let currentBook = null;
+  let currentFilter = 'all';
+  let selectedReadReader = 'all';
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const today = new Date();
+    document.getElementById('logEnd').valueAsDate = today;
+    document.getElementById('extEndDate').valueAsDate = today;
+    loadData();
+  });
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.innerText = msg;
+    t.style.display = 'block';
+    setTimeout(() => t.style.display = 'none', 4000);
+  }
+
+  function trLower(str) {
+    return String(str || '').toLocaleLowerCase('tr-TR');
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function switchTab(tab, el) {
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    el.classList.add('active');
+    if (tab === 'library') renderBooks();
+    if (tab === 'read') { populateYearFilters(); renderReadList(); }
+    if (tab === 'loans') renderLoans();
+    if (tab === 'stats') { populateYearFilters(); renderStats(); }
+  }
+
+  async function loadData() {
+    try {
+      const res = await fetch(API_URL, { redirect: 'follow' });
+      const data = await res.json();
+      libraryBooks = data.books || [];
+      readingLogs = data.logs || [];
+      renderBooks();
+      populateYearFilters();
+      renderReadList();
+      renderLoans();
+      renderStats();
+    } catch (err) {
+      showToast("Veri yüklenemedi: " + err.message);
     }
+  }
 
-    async function loadLibraryData() {
-      const statusEl = document.getElementById('syncStatus');
-      statusEl.textContent = 'Veriler güncelleniyor...';
+  async function postToApi(payload) {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+      body: JSON.stringify(payload)
+    });
+    return await res.json();
+  }
+
+  // ÇOK KAYNAKLI DOĞRUDAN ISBN SORGULAMA (Tarayıcı IP'si + Apps Script Yedeği)
+  async function smartFetchIsbn(rawIsbn) {
+    const isbn = String(rawIsbn || '').replace(/[^0-9X]/gi, '');
+    let result = { found: false, isbn: isbn, title: '', authors: '', publisher: '', pageCount: '', categories: '', thumbnail: '', source: '' };
+    if (isbn.length < 10) return result;
+
+    // 1. Doğrudan Tarayıcıdan Google Books (isbn: ön ekli ve düz sorgu)
+    const gQueries = ['isbn:' + isbn, isbn];
+    for (const q of gQueries) {
       try {
-        const res = await fetch(SCRIPT_URL);
-        const data = await res.json();
-        libraryBooks = data.books || [];
-        readingLogs = data.logs || [];
-        statusEl.textContent = `${libraryBooks.length} kitap • ${readingLogs.length} okuma`;
-        renderBooks();
-        populateLogSelect();
-        renderLogs();
-        renderStats();
-      } catch (err) {
-        statusEl.textContent = 'Bağlantı hatası';
-      }
-    }
-
-    // 1. İSTEMCİ TARAFLI (TELEFON İNTERNETİYLE) HIZLI ISBN SORGULAMA
-    async function lookupISBN() {
-      const rawIsbn = document.getElementById('isbnInput').value.replace(/[^0-9X]/gi, '');
-      if (rawIsbn.length < 10) {
-        alert('Lütfen geçerli 10 veya 13 haneli bir ISBN girin.');
-        return;
-      }
-
-      const btn = document.getElementById('btnSearchIsbn');
-      const helper = document.getElementById('fallbackHelper');
-      btn.disabled = true;
-      btn.textContent = 'Aranıyor...';
-      helper.classList.add('hidden');
-
-      let found = false;
-
-      // A) Doğrudan Telefonun IP'si ile Google Books API (Sunucu kotası 429 olmadan çalışır)
-      try {
-        const gRes = await fetch(`https://www.googleapis.com/books/v1/volumes?q=isbn:${rawIsbn}`);
-        const gData = await gRes.json();
-        if (gData.totalItems > 0 && gData.items && gData.items[0].volumeInfo) {
-          const info = gData.items[0].volumeInfo;
-          fillBookForm({
-            title: info.title || '',
-            authors: info.authors ? info.authors.join(', ') : '',
-            publisher: info.publisher || '',
-            pageCount: info.pageCount || '',
-            categories: info.categories ? info.categories.join(', ') : '',
-            thumbnail: (info.imageLinks && info.imageLinks.thumbnail) ? info.imageLinks.thumbnail.replace('http://', 'https://') : ''
-          });
-          found = true;
+        const gRes = await fetch('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q));
+        if (gRes.ok) {
+          const gData = await gRes.json();
+          if (gData.totalItems > 0 && gData.items && gData.items[0].volumeInfo) {
+            const info = gData.items[0].volumeInfo;
+            return {
+              found: true,
+              isbn: isbn,
+              source: 'Google Books',
+              title: info.title || '',
+              authors: info.authors ? info.authors.join(', ') : '',
+              publisher: info.publisher || '',
+              pageCount: info.pageCount || '',
+              categories: info.categories ? info.categories.join(', ') : '',
+              thumbnail: (info.imageLinks && info.imageLinks.thumbnail) ? info.imageLinks.thumbnail.replace('http://', 'https://') : ''
+            };
+          }
         }
       } catch (e) {}
+    }
 
-      // B) Bulunamazsa Open Library API (Genişletilmiş Data Modu)
-      if (!found) {
-        try {
-          const oRes = await fetch(`https://openlibrary.org/api/books?bibkeys=ISBN:${rawIsbn}&jscmd=data&format=json`);
-          const oData = await oRes.json();
-          const bookObj = oData[`ISBN:${rawIsbn}`];
-          if (bookObj && bookObj.title) {
-            fillBookForm({
-              title: bookObj.title || '',
-              authors: bookObj.authors ? bookObj.authors.map(a => a.name).join(', ') : '',
-              publisher: bookObj.publishers ? bookObj.publishers[0].name : '',
-              pageCount: bookObj.number_of_pages || '',
-              categories: '',
-              thumbnail: (bookObj.cover && bookObj.cover.medium) ? bookObj.cover.medium : `https://covers.openlibrary.org/b/isbn/${rawIsbn}-M.jpg`
-            });
-            found = true;
+    // 2. Doğrudan Tarayıcıdan Open Library Modern ISBN Uç Noktası
+    try {
+      const oRes = await fetch('https://openlibrary.org/isbn/' + isbn + '.json');
+      if (oRes.ok) {
+        const info = await oRes.json();
+        if (info && info.title) {
+          let authorNames = '';
+          if (info.authors && info.authors.length > 0 && info.authors[0].key) {
+            try {
+              const aRes = await fetch('https://openlibrary.org' + info.authors[0].key + '.json');
+              if (aRes.ok) {
+                const aData = await aRes.json();
+                authorNames = aData.name || '';
+              }
+            } catch (e) {}
           }
-        } catch (e) {}
-      }
-
-      // C) Yeni Yerli Basım İse Akıllı Köprü Butonlarını Hazırla
-      if (!found) {
-        document.getElementById('linkGoogleSearch').href = `https://www.google.com/search?q=${encodeURIComponent(rawIsbn + ' kitap')}`;
-        document.getElementById('linkKitapyurdu').href = `https://www.kitapyurdu.com/index.php?route=product/search&filter_name=${rawIsbn}`;
-        helper.classList.remove('hidden');
-      }
-
-      btn.disabled = false;
-      btn.textContent = 'Bilgileri Getir';
-    }
-
-    function fillBookForm(data) {
-      document.getElementById('bookTitle').value = data.title || '';
-      document.getElementById('bookAuthors').value = data.authors || '';
-      document.getElementById('bookPublisher').value = data.publisher || '';
-      document.getElementById('bookPages').value = data.pageCount || '';
-      document.getElementById('bookCategory').value = data.categories || '';
-      document.getElementById('bookThumbUrl').value = data.thumbnail || '';
-      document.getElementById('previewThumb').src = data.thumbnail || 'https://via.placeholder.com/80x115?text=Kapak';
-    }
-
-    // 2. PANODAKİ METNİ OTOMATİK AYRIŞTIRMA (KİTAPYURDU / GOOGLE METNİNİ DAĞITIR)
-    async function smartPasteFromClipboard() {
-      try {
-        const text = await navigator.clipboard.readText();
-        if (!text || text.trim().length < 3) {
-          alert('Panoda kopyalanmış metin bulunamadı. Önce açılan sayfadan kitap bilgilerini kopyalayın.');
-          return;
-        }
-
-        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        let title = '', authors = '', publisher = '', pages = '';
-
-        // Sayfa sayısını yakala (Örn: "Sayfa Sayısı: 320" veya "320 sayfa")
-        const pageMatch = text.match(/Sayfa\s*(?:Sayısı)?\s*[:\-]?\s*(\d{2,4})/i) || text.match(/(\d{2,4})\s*sayfa/i);
-        if (pageMatch) pages = pageMatch[1];
-
-        // Yayınevi yakala
-        const pubMatch = text.match(/Yayınevi\s*[:\-]?\s*([^\n\r\|]+)/i) ||
-                         text.match(/([A-ZÇĞİÖŞÜ][a-zçğıöşüA-ZÇĞİÖŞÜ0-9\s]{1,25}(?:Yayınları|Kitabevi|Yayıncılık|Basım))/);
-        if (pubMatch) publisher = pubMatch[1].trim();
-
-        // Yazar yakala
-        const autMatch = text.match(/Yazar\s*[:\-]?\s*([^\n\r\|]+)/i);
-        if (autMatch) {
-          authors = autMatch[1].trim();
-        } else if (lines.length >= 2) {
-          // Kitapyurdu'nda genellikle 1. satır Kitap Adı, 2. satır Yazar, 3. satır Yayınevidir
-          title = lines[0];
-          if (!lines[1].includes('Yayın')) authors = lines[1];
-          if (!publisher && lines[2]) publisher = lines[2];
-        }
-
-        if (!title && lines.length > 0) {
-          title = lines[0].split('|')[0].split(' - ')[0].trim();
-        }
-
-        if (title) document.getElementById('bookTitle').value = title;
-        if (authors) document.getElementById('bookAuthors').value = authors;
-        if (publisher) document.getElementById('bookPublisher').value = publisher;
-        if (pages) document.getElementById('bookPages').value = pages;
-
-        alert('Kopyalanan bilgiler kutulara dağıtıldı! Kontrol edip kaydedebilirsiniz.');
-      } catch (err) {
-        alert('Tarayıcı pano erişimine izin vermedi. Lütfen kutulara elle yapıştırın.');
-      }
-    }
-
-    // BARKOD KAMERA TARAYICI
-    function toggleScanner() {
-      const readerEl = document.getElementById('reader');
-      const btn = document.getElementById('btnToggleCam');
-      if (isScanning) {
-        html5QrCode.stop().then(() => {
-          readerEl.classList.add('hidden');
-          btn.textContent = '📷 Kamerayı Aç';
-          isScanning = false;
-        });
-      } else {
-        readerEl.classList.remove('hidden');
-        btn.textContent = '⏹️ Kapat';
-        html5QrCode = new Html5Qrcode("reader");
-        html5QrCode.start(
-          { facingMode: "environment" },
-          { fps: 10, qrbox: { width: 250, height: 120 } },
-          (decodedText) => {
-            document.getElementById('isbnInput').value = decodedText;
-            toggleScanner();
-            lookupISBN();
-          }
-        ).catch(() => {
-          alert('Kamera başlatılamadı. Tarayıcı kamera iznini kontrol edin.');
-          readerEl.classList.add('hidden');
-          btn.textContent = '📷 Kamerayı Aç';
-        });
-        isScanning = true;
-      }
-    }
-
-    async function saveNewBook() {
-      const isbn = document.getElementById('isbnInput').value.trim() || ('MANUEL-' + Date.now());
-      const title = document.getElementById('bookTitle').value.trim();
-      if (!title) { alert('Kitap adı zorunludur.'); return; }
-
-      const btn = document.getElementById('btnSaveBook');
-      btn.disabled = true;
-      btn.textContent = 'Kaydediliyor...';
-
-      const payload = {
-        action: 'addBook',
-        book: {
-          isbn: isbn,
-          title: title,
-          authors: document.getElementById('bookAuthors').value.trim(),
-          publisher: document.getElementById('bookPublisher').value.trim(),
-          pageCount: document.getElementById('bookPages').value.trim(),
-          categories: document.getElementById('bookCategory').value.trim(),
-          thumbnail: document.getElementById('bookThumbUrl').value.trim()
-        }
-      };
-
-      try {
-        const res = await fetch(SCRIPT_URL, { method: 'POST', body: JSON.stringify(payload) });
-        const data = await res.json();
-        if (data.success) {
-          alert('Kitap kütüphaneye eklendi!');
-          ['isbnInput', 'bookTitle', 'bookAuthors', 'bookPublisher', 'bookPages', 'bookCategory', 'bookThumbUrl'].forEach(id => document.getElementById(id).value = '');
-          document.getElementById('previewThumb').src = 'https://via.placeholder.com/80x115?text=Kapak';
-          document.getElementById('fallbackHelper').classList.add('hidden');
-          await loadLibraryData();
-          switchTab('library');
-        } else {
-          alert(data.message || 'Kayıt başarısız.');
-        }
-      } catch (e) {
-        alert('Kayıt sırasında bağlantı hatası oluştu.');
-      }
-      btn.disabled = false;
-      btn.textContent = '✅ Kütüphaneye Kaydet';
-    }
-
-    function renderBooks() {
-      const q = document.getElementById('searchInput').value.toLowerCase();
-      const filter = document.getElementById('statusFilter').value;
-      const container = document.getElementById('booksContainer');
-
-      const filtered = libraryBooks.filter(b => {
-        const matchQ = (b.title + ' ' + b.authors + ' ' + b.publisher).toLowerCase().includes(q);
-        const matchS = filter === 'ALL' || b.status === filter;
-        return matchQ && matchS;
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">Kayıtlı kitap bulunamadı.</div>`;
-        return;
-      }
-
-      container.innerHTML = filtered.map(b => `
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm flex gap-3">
-          <img src="${b.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap'}" class="w-14 h-20 object-cover rounded-lg bg-slate-100 shrink-0 border border-slate-100">
-          <div class="flex-1 min-w-0">
-            <div class="flex justify-between items-start gap-2">
-              <h3 class="font-bold text-slate-900 text-sm truncate">${b.title}</h3>
-              <span class="text-[10px] px-2 py-0.5 rounded-full font-medium shrink-0 ${b.status === 'Kitaplıkta' ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-700'}">
-                ${b.status}
-              </span>
-            </div>
-            <p class="text-xs text-slate-600 truncate mt-0.5">${b.authors || 'Yazar belirtilmemiş'}</p>
-            <p class="text-[11px] text-slate-400 mt-0.5">${b.publisher || ''} ${b.pageCount ? '• ' + b.pageCount + ' sf.' : ''}</p>
-            <div class="mt-2 flex gap-2">
-              <button onclick="toggleLoan('${b.isbn}', '${b.status}')" class="text-[11px] px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-50 font-medium text-slate-600">
-                ${b.status === 'Kitaplıkta' ? '🤝 Ödünç Ver' : '📥 İade Al (' + b.borrower + ')'}
-              </button>
-            </div>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    async function toggleLoan(isbn, currentStatus) {
-      let status = 'Kitaplıkta', borrower = '', borrowDate = '';
-      if (currentStatus === 'Kitaplıkta') {
-        borrower = prompt('Kitap kime ödünç veriliyor?');
-        if (!borrower) return;
-        status = 'Ödünç Verildi';
-        borrowDate = new Date().toISOString().split('T')[0];
-      }
-      await fetch(SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'updateLoan', isbn, status, borrower, borrowDate })
-      });
-      loadLibraryData();
-    }
-
-    function populateLogSelect() {
-      const sel = document.getElementById('logBookSelect');
-      sel.innerHTML = '<option value="">-- Kütüphane Dışı Kitap (Elle Gir) --</option>' +
-        libraryBooks.map(b => `<option value="${b.isbn}">${b.title} (${b.authors || ''})</option>`).join('');
-    }
-
-    function onSelectBookForLog() {
-      const isbn = document.getElementById('logBookSelect').value;
-      const book = libraryBooks.find(b => b.isbn === isbn);
-      if (book) {
-        document.getElementById('logTitle').value = book.title;
-        document.getElementById('logPages').value = book.pageCount || '';
-      } else {
-        document.getElementById('logTitle').value = '';
-        document.getElementById('logPages').value = '';
-      }
-    }
-
-    async function saveReadingLog() {
-      const isbn = document.getElementById('logBookSelect').value;
-      const title = document.getElementById('logTitle').value.trim();
-      if (!title) { alert('Kitap adı girin.'); return; }
-      const book = libraryBooks.find(b => b.isbn === isbn) || {};
-
-      const btn = document.getElementById('btnSaveLog');
-      btn.disabled = true;
-      btn.textContent = 'Kaydediliyor...';
-
-      await fetch(SCRIPT_URL, {
-        method: 'POST',
-        body: JSON.stringify({
-          action: 'addLog',
-          log: {
+          return {
+            found: true,
             isbn: isbn,
-            title: title,
-            reader: document.getElementById('logReader').value,
-            startDate: document.getElementById('logStart').value,
-            endDate: document.getElementById('logEnd').value,
-            rating: document.getElementById('logRating').value,
-            notes: document.getElementById('logNotes').value.trim(),
-            authors: book.authors || '',
-            pageCount: document.getElementById('logPages').value.trim(),
-            thumbnail: book.thumbnail || '',
-            source: isbn ? 'Kitaplıkta' : 'Kütüphane Dışı'
-          }
-        })
-      });
-
-      document.getElementById('logTitle').value = '';
-      document.getElementById('logNotes').value = '';
-      btn.disabled = false;
-      btn.textContent = '📖 Okuma Kaydını Ekle';
-      loadLibraryData();
-    }
-
-    function renderLogs() {
-      const container = document.getElementById('logsContainer');
-      if (readingLogs.length === 0) {
-        container.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">Henüz okuma kaydı yok.</div>`;
-        return;
+            source: 'Open Library',
+            title: info.title || '',
+            authors: authorNames,
+            publisher: (info.publishers && info.publishers.length > 0) ? info.publishers[0] : '',
+            pageCount: info.number_of_pages || '',
+            categories: '',
+            thumbnail: 'https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg'
+          };
+        }
       }
-      container.innerHTML = readingLogs.map(l => `
-        <div class="bg-white p-3.5 rounded-2xl border border-slate-200 shadow-sm space-y-1">
-          <div class="flex justify-between items-center">
-            <span class="text-xs font-bold text-blue-600 bg-blue-50 px-2 py-0.5 rounded-md">${l.reader}</span>
-            <span class="text-xs text-slate-400">${l.endDate || ''}</span>
-          </div>
-          <h4 class="font-bold text-sm text-slate-900">${l.title}</h4>
-          <p class="text-xs text-slate-500">${'⭐'.repeat(Number(l.rating) || 5)} ${l.pageCount ? '• ' + l.pageCount + ' sayfa' : ''}</p>
-          ${l.notes ? `<p class="text-xs text-slate-600 italic bg-slate-50 p-2 rounded-lg mt-1">"${l.notes}"</p>` : ''}
-        </div>
-      `).join('');
-    }
+    } catch (e) {}
 
-    function renderStats() {
-      const y = document.getElementById('statYear').value;
-      const m = document.getElementById('statMonth').value;
-      const container = document.getElementById('statsContainer');
+    // 3. Yedek: Apps Script Sunucu Üzerinden Sorgu
+    try {
+      const sRes = await fetch(API_URL + '?isbn=' + isbn, { redirect: 'follow' });
+      const sData = await sRes.json();
+      if (sData && sData.found) return sData;
+    } catch (e) {}
 
-      const filtered = readingLogs.filter(l => {
-        if (!l.endDate) return y === 'ALL' && m === 'ALL';
-        const [ly, lm] = l.endDate.split('-');
-        return (y === 'ALL' || ly === y) && (m === 'ALL' || lm === m);
-      });
+    return result;
+  }
 
-      const byReader = {};
-      filtered.forEach(l => {
-        if (!byReader[l.reader]) byReader[l.reader] = { count: 0, pages: 0 };
-        byReader[l.reader].count += 1;
-        byReader[l.reader].pages += Number(l.pageCount) || 0;
-      });
+  // ORTAK BARKOD ÇÖZÜMLEYİCİ
+  async function handleNativePhoto(event, target) {
+    const file = event.target.files[0];
+    if (!file) return;
+    showToast("⏳ Barkod analiz ediliyor...");
 
-      const entries = Object.entries(byReader);
-      if (entries.length === 0) {
-        container.innerHTML = `<div class="text-center py-8 text-slate-400 text-sm">Seçili dönemde okuma verisi bulunamadı.</div>`;
-        return;
+    try {
+      const img = await loadImageFromFile(file);
+      const passes = [
+        { crop: 1.0, angle: 0 },
+        { crop: 1.0, angle: 90 },
+        { crop: 0.65, angle: 0 },
+        { crop: 0.65, angle: 90 }
+      ];
+      let detectedCode = null;
+
+      for (const pass of passes) {
+        const canvas = buildProcessedCanvas(img, pass.crop, pass.angle, 960);
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
+            const codes = await detector.detect(canvas);
+            if (codes.length > 0) { detectedCode = codes[0].rawValue; break; }
+          } catch (e) {}
+        }
+        if (!detectedCode && typeof ZXing !== 'undefined') {
+          try {
+            const ctx = canvas.getContext('2d');
+            const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const luminances = new Uint8ClampedArray(canvas.width * canvas.height);
+            const d = imgData.data;
+            for (let i = 0, j = 0; i < d.length; i += 4, j++) {
+              const lum = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+              luminances[j] = lum < 128 ? Math.max(0, lum * 0.75) : Math.min(255, lum * 1.15);
+            }
+            const source = new ZXing.PlanarYUVLuminanceSource(luminances, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height, false);
+            const bitmap = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(source));
+            const hints = new Map();
+            hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8]);
+            hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+            const result = new ZXing.MultiFormatReader().decode(bitmap, hints);
+            if (result && result.text) { detectedCode = result.text; break; }
+          } catch (e) {}
+        }
       }
 
-      container.innerHTML = entries.map(([reader, st]) => `
-        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex justify-between items-center">
-          <div>
-            <h4 class="font-bold text-slate-900">${reader}</h4>
-            <p class="text-xs text-slate-500">Toplam Okunan Sayfa: <strong>${st.pages}</strong></p>
-          </div>
-          <div class="text-right">
-            <span class="text-2xl font-bold text-blue-600">${st.count}</span>
-            <span class="text-xs text-slate-400 block">Kitap</span>
+      if (detectedCode) {
+        if (navigator.vibrate) navigator.vibrate(100);
+        if (target === 'external') {
+          document.getElementById('extIsbn').value = detectedCode;
+          fetchForExternal();
+        } else {
+          document.getElementById('manualIsbn').value = detectedCode;
+          lookupIsbn(detectedCode);
+        }
+      } else {
+        showToast("❌ Barkod okunamadı. Parlama olmadan ve yakından çekin.");
+      }
+    } catch (err) {
+      showToast("❌ Görsel hatası: " + err.message);
+    }
+    event.target.value = '';
+  }
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  function buildProcessedCanvas(img, cropRatio, angle, maxSide) {
+    const srcW = img.naturalWidth || img.width;
+    const srcH = img.naturalHeight || img.height;
+    const cropW = Math.round(srcW * cropRatio);
+    const cropH = Math.round(srcH * cropRatio);
+    const sx = Math.round((srcW - cropW) / 2);
+    const sy = Math.round((srcH - cropH) / 2);
+
+    let dstW = cropW, dstH = cropH;
+    if (Math.max(dstW, dstH) > maxSide) {
+      const scale = maxSide / Math.max(dstW, dstH);
+      dstW = Math.round(dstW * scale);
+      dstH = Math.round(dstH * scale);
+    }
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    canvas.width = angle === 90 ? dstH : dstW;
+    canvas.height = angle === 90 ? dstW : dstH;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((angle * Math.PI) / 180);
+    ctx.drawImage(img, sx, sy, cropW, cropH, -dstW / 2, -dstH / 2, dstW, dstH);
+    return canvas;
+  }
+
+  async function lookupIsbn(rawIsbn) {
+    const isbn = String(rawIsbn || '').replace(/[^0-9X]/gi, '');
+    if (isbn.length < 10) return showToast("⚠️ Geçerli bir ISBN girin.");
+
+    const existing = libraryBooks.find(b => b.isbn === isbn);
+    if (existing) {
+      showToast("Bu kitap zaten kitaplıkta! Detay açılıyor...");
+      openBookModalByIsbn(isbn);
+      return;
+    }
+
+    const isBatch = document.getElementById('batchMode').checked;
+    if (!isBatch) {
+      document.getElementById('bookFormCard').style.display = 'block';
+      document.getElementById('fIsbn').value = isbn;
+      document.getElementById('fTitle').value = 'Aranıyor...';
+    }
+    showToast("🔍 Kitap bilgisi aranıyor: " + isbn);
+
+    const res = await smartFetchIsbn(isbn);
+
+    if (isBatch && res.found) {
+      const saveRes = await postToApi({ action: 'addBook', book: res });
+      showToast(saveRes.success ? "✅ Eklendi: " + res.title : saveRes.message);
+      loadData();
+      return;
+    }
+
+    document.getElementById('bookFormCard').style.display = 'block';
+    document.getElementById('fIsbn').value = isbn;
+    document.getElementById('fTitle').value = res.title || '';
+    document.getElementById('fAuthors').value = res.authors || '';
+    document.getElementById('fPublisher').value = res.publisher || '';
+    document.getElementById('fPages').value = res.pageCount || '';
+    document.getElementById('fCategory').value = res.categories || '';
+    document.getElementById('fCover').src = res.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap';
+    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Veritabanında kayıt bulunamadı; el ile kayıt yapabilirsiniz.");
+  }
+
+  async function saveNewBook() {
+    const book = {
+      isbn: document.getElementById('fIsbn').value.trim(),
+      title: document.getElementById('fTitle').value.trim(),
+      authors: document.getElementById('fAuthors').value.trim(),
+      publisher: document.getElementById('fPublisher').value.trim(),
+      pageCount: document.getElementById('fPages').value,
+      categories: document.getElementById('fCategory').value.trim(),
+      thumbnail: document.getElementById('fCover').src
+    };
+    if (!book.title) return showToast("Lütfen kitap adını girin.");
+
+    showToast("💾 Kaydediliyor...");
+    const res = await postToApi({ action: 'addBook', book: book });
+    if (res.success) {
+      showToast("📚 Kitap kitaplığa eklendi!");
+      document.getElementById('bookFormCard').style.display = 'none';
+      document.getElementById('manualIsbn').value = '';
+      loadData();
+    } else {
+      showToast(res.message);
+    }
+  }
+
+  // KÜTÜPHANE DIŞI OKUNAN KİTAP İŞLEMLERİ
+  function toggleExternalForm() {
+    const form = document.getElementById('externalReadForm');
+    form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  }
+
+  async function fetchForExternal() {
+    const isbn = String(document.getElementById('extIsbn').value || '').replace(/[^0-9X]/gi, '');
+    if (isbn.length < 10) return showToast("⚠️ Geçerli bir ISBN girin.");
+    showToast("🔍 Kitap bilgisi getiriliyor: " + isbn);
+    const res = await smartFetchIsbn(isbn);
+    if (res.found) {
+      document.getElementById('extTitle').value = res.title || '';
+      document.getElementById('extAuthors').value = res.authors || '';
+      document.getElementById('extPages').value = res.pageCount || '';
+      document.getElementById('extThumb').value = res.thumbnail || '';
+      showToast("✅ Bilgiler dolduruldu (" + res.source + "): " + res.title);
+    } else {
+      showToast("⚠️ Kayıt bulunamadı, bilgileri elle yazabilirsiniz.");
+    }
+  }
+
+  async function saveExternalRead() {
+    const title = document.getElementById('extTitle').value.trim();
+    if (!title) return showToast("Lütfen kitap adını girin.");
+    const endDate = document.getElementById('extEndDate').value;
+    if (!endDate) return showToast("Lütfen okuma/bitiş tarihini seçin.");
+
+    const log = {
+      isbn: document.getElementById('extIsbn').value.trim() || ('DIS-' + Date.now()),
+      title: title,
+      authors: document.getElementById('extAuthors').value.trim(),
+      pageCount: document.getElementById('extPages').value,
+      thumbnail: document.getElementById('extThumb').value,
+      reader: document.getElementById('extReader').value,
+      startDate: '',
+      endDate: endDate,
+      rating: document.getElementById('extRating').value,
+      notes: document.getElementById('extNotes').value.trim(),
+      source: 'Kütüphane Dışı'
+    };
+
+    showToast("💾 Okunanlara kaydediliyor...");
+    const res = await postToApi({ action: 'addLog', log: log });
+    if (res.success) {
+      showToast("📖 Okunan kitaplar listesine eklendi!");
+      document.getElementById('extIsbn').value = '';
+      document.getElementById('extTitle').value = '';
+      document.getElementById('extAuthors').value = '';
+      document.getElementById('extPages').value = '';
+      document.getElementById('extThumb').value = '';
+      document.getElementById('extNotes').value = '';
+      document.getElementById('externalReadForm').style.display = 'none';
+      loadData();
+    }
+  }
+
+  function setReadReader(reader, el) {
+    selectedReadReader = reader;
+    document.querySelectorAll('#readerChips .chip').forEach(c => c.classList.remove('active'));
+    el.classList.add('active');
+    renderReadList();
+  }
+
+  function populateYearFilters() {
+    const years = new Set([String(new Date().getFullYear())]);
+    readingLogs.forEach(l => {
+      if (l.endDate && l.endDate.length >= 4) years.add(l.endDate.substring(0, 4));
+      else if (l.startDate && l.startDate.length >= 4) years.add(l.startDate.substring(0, 4));
+    });
+    const sortedYears = [...years].sort((a, b) => b.localeCompare(a));
+    const optionsHtml = '<option value="all">📅 Tüm Yıllar</option>' +
+      sortedYears.map(y => `<option value="${y}">📅 ${y} Yılı</option>`).join('');
+
+    ['yearFilter', 'statsYearFilter'].forEach(id => {
+      const sel = document.getElementById(id);
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = optionsHtml;
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+    });
+  }
+
+  function renderReadList() {
+    const yr = document.getElementById('yearFilter').value;
+    const src = document.getElementById('sourceFilter').value;
+    const list = document.getElementById('readBooksList');
+
+    const filtered = readingLogs.filter(l => {
+      const matchReader = selectedReadReader === 'all' || l.reader === selectedReadReader;
+      const logYear = (l.endDate || l.startDate || '').substring(0, 4);
+      const matchYear = yr === 'all' || logYear === yr;
+      const itemSource = l.source || (libraryBooks.some(b => b.isbn === l.isbn) ? 'Kitaplıkta' : 'Kütüphane Dışı');
+      const matchSrc = src === 'all' || itemSource === src;
+      return matchReader && matchYear && matchSrc;
+    });
+
+    let totalPages = 0;
+    filtered.forEach(l => {
+      const bk = libraryBooks.find(b => b.isbn === l.isbn);
+      const p = Number(l.pageCount || (bk ? bk.pageCount : 0) || 0);
+      totalPages += p;
+    });
+
+    document.getElementById('readSummaryBar').innerText =
+      `Filtrelenen: ${filtered.length} kitap • ${totalPages.toLocaleString('tr-TR')} sayfa`;
+
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Seçili filtreye uygun okuma kaydı bulunamadı.</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(l => {
+      const bk = libraryBooks.find(b => b.isbn === l.isbn);
+      const thumb = l.thumbnail || (bk ? bk.thumbnail : '') || 'https://via.placeholder.com/60x90?text=Kitap';
+      const author = l.authors || (bk ? bk.authors : '') || 'Yazar belirtilmemiş';
+      const pages = l.pageCount || (bk ? bk.pageCount : '');
+      const isExt = (l.source === 'Kütüphane Dışı') || !bk;
+      const badge = isExt
+        ? '<span class="badge badge-ext">🟣 Kütüphane Dışı</span>'
+        : '<span class="badge badge-ok">🟢 Ev Kitaplığı</span>';
+      const dateStr = l.endDate || l.startDate || 'Tarih yok';
+
+      return `
+        <div class="card book-item" ${bk ? `onclick="openBookModalByIsbn('${escapeHtml(bk.isbn)}')"` : ''}>
+          <img src="${escapeHtml(thumb)}" class="book-cover" alt="Kapak">
+          <div class="book-info">
+            <div class="book-title">${escapeHtml(l.title)}</div>
+            <div class="book-author">${escapeHtml(author)} ${pages ? `• ${pages} sf.` : ''}</div>
+            <div style="margin-bottom:5px;">
+              <span class="badge" style="background:#eff6ff; color:var(--primary);">👤 ${escapeHtml(l.reader)}</span>
+              <span style="font-size:11px; color:var(--muted); margin-left:4px;">📅 ${escapeHtml(dateStr)}</span>
+              ${badge}
+            </div>
+            <div style="font-size:12px;">${'⭐'.repeat(Number(l.rating) || 5)} ${l.notes ? `<span style="color:var(--muted);">— ${escapeHtml(l.notes)}</span>` : ''}</div>
           </div>
         </div>
-      `).join('');
+      `;
+    }).join('');
+  }
+
+  function setFilter(flt) {
+    currentFilter = flt;
+    document.getElementById('flt-all').className = flt === 'all' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
+    document.getElementById('flt-loan').className = flt === 'loan' ? 'btn btn-sm btn-primary' : 'btn btn-sm btn-outline';
+    renderBooks();
+  }
+
+  function renderBooks() {
+    const q = trLower(document.getElementById('searchInput').value);
+    const list = document.getElementById('bookList');
+    const filtered = libraryBooks.filter(b => {
+      const matchText = trLower(b.title + ' ' + b.authors + ' ' + b.categories).includes(q);
+      const matchFlt = currentFilter === 'all' || (currentFilter === 'loan' && b.status === 'Ödünç Verildi');
+      return matchText && matchFlt;
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Kayıtlı kitap bulunamadı.</div>';
+      return;
     }
-  </script>
+
+    list.innerHTML = filtered.map(b => {
+      const bookLogs = readingLogs.filter(l => l.isbn === b.isbn);
+      const readers = [...new Set(bookLogs.map(l => l.reader))].join(', ');
+      const badge = b.status === 'Ödünç Verildi'
+        ? `<span class="badge badge-loan">🤝 Ödünç: ${escapeHtml(b.borrower)}</span>`
+        : `<span class="badge badge-ok">Kitaplıkta</span>`;
+
+      return `
+        <div class="card book-item" onclick="openBookModalByIsbn('${escapeHtml(b.isbn)}')">
+          <img src="${escapeHtml(b.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap')}" class="book-cover" alt="Kapak">
+          <div class="book-info">
+            <div class="book-title">${escapeHtml(b.title)}</div>
+            <div class="book-author">${escapeHtml(b.authors || 'Yazar belirtilmemiş')}</div>
+            <div>${badge} ${readers ? `<span style="font-size:11px; color:var(--primary); margin-left:6px;">✔ ${escapeHtml(readers)}</span>` : ''}</div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openBookModalByIsbn(isbn) {
+    const book = libraryBooks.find(b => b.isbn === isbn);
+    if (!book) return;
+    currentBook = book;
+    document.getElementById('mTitle').innerText = book.title || '';
+    document.getElementById('mAuthor').innerText = book.authors || '';
+    document.getElementById('mMeta').innerText = `${book.publisher || ''} ${book.pageCount ? '• ' + book.pageCount + ' sayfa' : ''}`;
+    document.getElementById('mCover').src = book.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap';
+
+    if (book.status === 'Ödünç Verildi') {
+      document.getElementById('loanActiveBox').style.display = 'block';
+      document.getElementById('loanFormBox').style.display = 'none';
+      document.getElementById('mBorrowerName').innerText = book.borrower;
+      document.getElementById('mBorrowDate').innerText = book.borrowDate;
+    } else {
+      document.getElementById('loanActiveBox').style.display = 'none';
+      document.getElementById('loanFormBox').style.display = 'block';
+      document.getElementById('borrowerInput').value = '';
+    }
+
+    renderModalLogs(book.isbn);
+    document.getElementById('bookModal').style.display = 'block';
+  }
+
+  function closeModal() { document.getElementById('bookModal').style.display = 'none'; }
+
+  async function lendBook() {
+    const borrower = document.getElementById('borrowerInput').value.trim();
+    if (!borrower) return showToast("Ödünç alan kişinin adını yazın.");
+    const today = new Date().toISOString().split('T')[0];
+
+    await postToApi({ action: 'updateLoan', isbn: currentBook.isbn, status: 'Ödünç Verildi', borrower: borrower, borrowDate: today });
+    showToast("🤝 Ödünç verildi olarak işaretlendi.");
+    closeModal();
+    loadData();
+  }
+
+  async function returnBook() {
+    await postToApi({ action: 'updateLoan', isbn: currentBook.isbn, status: 'Kitaplıkta', borrower: '', borrowDate: '' });
+    showToast("📥 Kitap iade alındı!");
+    closeModal();
+    loadData();
+  }
+
+  async function saveReadingLog() {
+    const log = {
+      isbn: currentBook.isbn,
+      title: currentBook.title,
+      authors: currentBook.authors || '',
+      pageCount: currentBook.pageCount || '',
+      thumbnail: currentBook.thumbnail || '',
+      reader: document.getElementById('logReader').value,
+      startDate: document.getElementById('logStart').value,
+      endDate: document.getElementById('logEnd').value,
+      rating: document.getElementById('logRating').value,
+      notes: document.getElementById('logNotes').value.trim(),
+      source: 'Kitaplıkta'
+    };
+    await postToApi({ action: 'addLog', log: log });
+    showToast("✍️ Okuma kaydı ve yorum eklendi!");
+    document.getElementById('logNotes').value = '';
+    loadData();
+    readingLogs.unshift(log);
+    renderModalLogs(currentBook.isbn);
+  }
+
+  function renderModalLogs(isbn) {
+    const logs = readingLogs.filter(l => l.isbn === isbn);
+    const box = document.getElementById('mLogsList');
+    if (logs.length === 0) {
+      box.innerHTML = '<div style="font-size:13px; color:var(--muted);">Henüz aile üyelerinden okuma kaydı girilmemiş.</div>';
+      return;
+    }
+    box.innerHTML = logs.map(l => `
+      <div class="log-box">
+        <div style="display:flex; justify-content:space-between; font-weight:700;">
+          <span>👤 ${escapeHtml(l.reader)}</span>
+          <span>${'⭐'.repeat(Number(l.rating) || 5)}</span>
+        </div>
+        <div style="font-size:11px; color:var(--muted); margin:2px 0 6px 0;">
+          ${l.startDate ? escapeHtml(l.startDate) + ' → ' : ''}${escapeHtml(l.endDate || 'Tarih belirtilmedi')}
+        </div>
+        <div>${l.notes ? escapeHtml(l.notes) : '<i>Yorum eklenmemiş</i>'}</div>
+      </div>
+    `).join('');
+  }
+
+  function renderLoans() {
+    const loaned = libraryBooks.filter(b => b.status === 'Ödünç Verildi');
+    const el = document.getElementById('loanList');
+    if (loaned.length === 0) {
+      el.innerHTML = '<div style="font-size:14px; color:var(--muted);">Şu an ödünç verilmiş kitap yok.</div>';
+      return;
+    }
+    el.innerHTML = loaned.map(b => `
+      <div class="log-box" style="border-left-color:var(--warning); cursor:pointer;" onclick="openBookModalByIsbn('${escapeHtml(b.isbn)}')">
+        <strong>${escapeHtml(b.title)}</strong><br>
+        <span>Alan: <b>${escapeHtml(b.borrower)}</b> • Tarih: ${escapeHtml(b.borrowDate)}</span>
+      </div>
+    `).join('');
+  }
+
+  function renderStats() {
+    const selYear = document.getElementById('statsYearFilter').value;
+    const selMonth = document.getElementById('statsMonthFilter').value;
+    const monthNames = {
+      '01': 'Ocak', '02': 'Şubat', '03': 'Mart', '04': 'Nisan',
+      '05': 'Mayıs', '06': 'Haziran', '07': 'Temmuz', '08': 'Ağustos',
+      '09': 'Eylül', '10': 'Ekim', '11': 'Kasım', '12': 'Aralık'
+    };
+
+    const filteredLogs = readingLogs.filter(l => {
+      const d = l.endDate || l.startDate || '';
+      const y = d.substring(0, 4);
+      const m = d.substring(5, 7);
+      const matchY = selYear === 'all' || y === selYear;
+      const matchM = selMonth === 'all' || m === selMonth;
+      return matchY && matchM;
+    });
+
+    let labelParts = [];
+    if (selYear !== 'all') labelParts.push(selYear);
+    if (selMonth !== 'all') labelParts.push(monthNames[selMonth]);
+    document.getElementById('statsPeriodLabel').innerText =
+      labelParts.length > 0 ? `Seçili Dönem: ${labelParts.join(' ')}` : 'Seçili Dönem: Tüm Zamanlar';
+
+    const totalBooks = libraryBooks.length;
+    const periodReads = filteredLogs.length;
+    const loanedCount = libraryBooks.filter(b => b.status === 'Ödünç Verildi').length;
+
+    document.getElementById('generalStats').innerHTML = `
+      <div class="stat-card"><div class="stat-num">${totalBooks}</div><div style="font-size:12px;">Ev Kitaplığı</div></div>
+      <div class="stat-card"><div class="stat-num">${periodReads}</div><div style="font-size:12px;">Dönem Okuması</div></div>
+      <div class="stat-card"><div class="stat-num">${loanedCount}</div><div style="font-size:12px;">Ödünçte</div></div>
+      <div class="stat-card"><div class="stat-num">${totalBooks - loanedCount}</div><div style="font-size:12px;">Kitaplıkta</div></div>
+    `;
+
+    const members = ['Fatih', 'Tuğba', 'Alp Eren', 'Arden Bulut'];
+    document.getElementById('familyStats').innerHTML = members.map(m => {
+      const mLogs = filteredLogs.filter(l => l.reader === m);
+      let pages = 0;
+      mLogs.forEach(l => {
+        const bk = libraryBooks.find(b => b.isbn === l.isbn);
+        pages += Number(l.pageCount || (bk ? bk.pageCount : 0) || 0);
+      });
+      return `
+        <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border);">
+          <strong>👤 ${escapeHtml(m)}</strong>
+          <span><b>${mLogs.length}</b> kitap (${pages.toLocaleString('tr-TR')} sayfa)</span>
+        </div>
+      `;
+    }).join('');
+  }
+</script>
 </body>
 </html>
