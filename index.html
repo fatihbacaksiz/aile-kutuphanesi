@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#2563eb">
   <title>Aile Kütüphanesi</title>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" type="text/javascript"></script>
+  <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js" type="text/javascript"></script>
   <style>
     :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --success: #10b981; --warning: #f59e0b; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
@@ -220,12 +220,10 @@
     setTimeout(() => t.style.display = 'none', 4000);
   }
 
-  // Türkçe karakter duyarlı küçük harf dönüşümü (İ->i, I->ı)
   function trLower(str) {
     return String(str || '').toLocaleLowerCase('tr-TR');
   }
 
-  // HTML içeriklerinde Türkçe karakter ve tırnak güvenliği
   function escapeHtml(str) {
     return String(str || '')
       .replace(/&/g, '&amp;')
@@ -269,42 +267,112 @@
     return await res.json();
   }
 
-  // FOTOĞRAFTAN BARKOD ÇÖZÜMLEME (0° ve 90° döndürme destekli)
+  // iOS (iPhone 14) + ANDROID (Samsung M31) EVRENSEL FOTOĞRAF BARKOD ÇÖZÜMLEYİCİ
   async function handleNativePhoto(event) {
     const file = event.target.files[0];
     if (!file) return;
-    showToast("⏳ Fotoğraftaki barkod okunuyor...");
+    showToast("⏳ Barkod taranıyor...");
 
     try {
-      if ('BarcodeDetector' in window) {
-        const bitmap = await createImageBitmap(file);
-        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
-        const codes = await detector.detect(bitmap);
-        if (codes.length > 0) {
-          if (navigator.vibrate) navigator.vibrate(100);
-          document.getElementById('manualIsbn').value = codes[0].rawValue;
-          lookupIsbn(codes[0].rawValue);
-          event.target.value = '';
-          return;
+      // Görseli iPhone 14'ün 12MP boyutundan 1100px'e indirgeyip bellek ve hız optimizasyonu yap
+      const img = await loadImageFromFile(file);
+      const angles = [0, 90, 270, 180];
+      let detectedCode = null;
+
+      for (const angle of angles) {
+        const canvas = drawRotatedResizedCanvas(img, angle, 1100);
+
+        // 1. Öncelik: Android Yerleşik BarcodeDetector (varsa)
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
+            const codes = await detector.detect(canvas);
+            if (codes.length > 0) {
+              detectedCode = codes[0].rawValue;
+              break;
+            }
+          } catch (e) {}
+        }
+
+        // 2. Öncelik (iPhone Safari/Chrome için kesin çözüm): ZXing MultiFormatReader
+        if (!detectedCode && typeof ZXing !== 'undefined') {
+          try {
+            const hints = new Map();
+            hints.set(ZXing.DecodeHintType.POSSIBLE_FORMATS, [ZXing.BarcodeFormat.EAN_13, ZXing.BarcodeFormat.EAN_8]);
+            hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+            const reader = new ZXing.MultiFormatReader();
+            reader.setHints(hints);
+
+            const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+            const tempImg = await loadImageFromUrl(dataUrl);
+            const result = await reader.decodeFromImageElement(tempImg);
+            if (result && result.text) {
+              detectedCode = result.text;
+              break;
+            }
+          } catch (e) {}
         }
       }
 
-      const div = document.createElement('div');
-      div.id = 'file-scan-' + Date.now();
-      div.style.display = 'none';
-      document.body.appendChild(div);
-      const fileScanner = new Html5Qrcode(div.id);
-      const code = await fileScanner.scanFile(file, false);
-      div.remove();
-      if (navigator.vibrate) navigator.vibrate(100);
-      document.getElementById('manualIsbn').value = code;
-      lookupIsbn(code);
+      if (detectedCode) {
+        if (navigator.vibrate) navigator.vibrate(100);
+        document.getElementById('manualIsbn').value = detectedCode;
+        lookupIsbn(detectedCode);
+      } else {
+        showToast("❌ Barkod okunamadı. Barkodu tam yatay, parlama olmadan ve net çekin.");
+      }
     } catch (err) {
-      const old = document.querySelector('[id^="file-scan-"]');
-      if (old) old.remove();
-      showToast("❌ Barkod seçilemedi. Flaş açıkken barkodu tam yatay ve net çekin.");
+      showToast("❌ Görsel işlenemedi: " + err.message);
     }
     event.target.value = '';
+  }
+
+  function loadImageFromFile(file) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  function loadImageFromUrl(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = reject;
+      img.src = url;
+    });
+  }
+
+  function drawRotatedResizedCanvas(img, angle, maxSide) {
+    let w = img.naturalWidth || img.width;
+    let h = img.naturalHeight || img.height;
+    if (Math.max(w, h) > maxSide) {
+      const ratio = maxSide / Math.max(w, h);
+      w = Math.round(w * ratio);
+      h = Math.round(h * ratio);
+    }
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    if (angle === 90 || angle === 270) {
+      canvas.width = h;
+      canvas.height = w;
+    } else {
+      canvas.width = w;
+      canvas.height = h;
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((angle * Math.PI) / 180);
+    // Kontrastı hafif artırarak silik basılmış barkod çizgilerini belirginleştir
+    ctx.filter = 'contrast(1.25) grayscale(1)';
+    ctx.drawImage(img, -w / 2, -h / 2, w, h);
+    return canvas;
   }
 
   async function lookupIsbn(rawIsbn) {
