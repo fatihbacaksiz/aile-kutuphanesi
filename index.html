@@ -45,7 +45,8 @@
     .stat-card { background: #f8fafc; padding: 14px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
     .stat-num { font-size: 24px; font-weight: 800; color: var(--primary); }
     #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 1100; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-align: center; max-width: 90%; }
-    #reader { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 10px; }
+    #reader { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 10px; background: #000; }
+    .cam-controls { display: none; gap: 8px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -65,9 +66,18 @@
         <input type="checkbox" id="batchMode" style="width:22px; height:22px; margin:0;">
       </div>
 
-      <div id="reader"></div>
+      <div id="reader" onclick="refocusCamera()"></div>
+      <div id="camHint" style="display:none; font-size:12px; color:var(--muted); text-align:center; margin-bottom:8px;">
+        💡 Telefonu barkoddan <b>15-20 cm uzakta</b> tutun. Netleşmezse görüntüye dokunun.
+      </div>
+
       <button id="btnStartScan" class="btn btn-primary" onclick="startScanner()">📷 Canlı Kamerayı Aç ve Barkod Okut</button>
-      <button id="btnStopScan" class="btn btn-outline" onclick="stopScanner()" style="display:none; margin-top:8px;">⏹️ Kamerayı Durdur</button>
+      
+      <div id="camControls" class="cam-controls">
+        <button id="btnTorch" class="btn btn-outline" style="flex:1;" onclick="toggleTorch()">🔦 Flaş</button>
+        <button class="btn btn-outline" style="flex:1;" onclick="refocusCamera()">🎯 Odakla</button>
+        <button class="btn btn-outline" style="flex:1; border-color:#ef4444; color:#ef4444;" onclick="stopScanner()">⏹️ Durdur</button>
+      </div>
 
       <div style="margin-top:14px; display:flex; gap:8px;">
         <input type="text" id="manualIsbn" inputmode="numeric" placeholder="Veya ISBN numarasını yazın..." style="margin:0;">
@@ -208,6 +218,7 @@
   let currentFilter = 'all';
   let html5QrCode = null;
   let lastScanned = '';
+  let torchOn = false;
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('logEnd').valueAsDate = new Date();
@@ -258,11 +269,35 @@
 
   function startScanner() {
     document.getElementById('btnStartScan').style.display = 'none';
-    document.getElementById('btnStopScan').style.display = 'flex';
-    html5QrCode = new Html5Qrcode("reader");
+    document.getElementById('camControls').style.display = 'flex';
+    document.getElementById('camHint').style.display = 'block';
+    torchOn = false;
+
+    // Sadece kitap barkod formatlarını (EAN-13, EAN-8) tarayarak hızı artırır
+    const formatsToSupport = typeof Html5QrcodeSupportedFormats !== 'undefined'
+      ? [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8]
+      : undefined;
+
+    html5QrCode = new Html5Qrcode("reader", {
+      formatsToSupport: formatsToSupport,
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
+    });
+
+    const config = {
+      fps: 15,
+      qrbox: { width: 280, height: 120 },
+      aspectRatio: 1.5,
+      videoConstraints: {
+        facingMode: "environment",
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+        focusMode: "continuous"
+      }
+    };
+
     html5QrCode.start(
       { facingMode: "environment" },
-      { fps: 12, qrbox: { width: 260, height: 150 } },
+      config,
       (decodedText) => {
         if (decodedText === lastScanned) return;
         lastScanned = decodedText;
@@ -271,20 +306,46 @@
         document.getElementById('manualIsbn').value = decodedText;
         lookupIsbn(decodedText);
       }
-    ).catch(err => {
-      showToast("Kamera izni verilmedi: " + err);
-      document.getElementById('btnStartScan').style.display = 'flex';
-      document.getElementById('btnStopScan').style.display = 'none';
+    ).then(() => {
+      // Kamera başladıktan sonra sürekli otomatik odaklamayı zorla
+      setTimeout(refocusCamera, 600);
+    }).catch(err => {
+      showToast("Kamera açılamadı: " + err);
+      stopScanner();
     });
   }
 
-  function stopScanner() {
-    if (html5QrCode && html5QrCode.isScanning) {
-      html5QrCode.stop().then(() => {
-        document.getElementById('btnStartScan').style.display = 'flex';
-        document.getElementById('btnStopScan').style.display = 'none';
-      }).catch(() => {});
+  async function refocusCamera() {
+    if (!html5QrCode || !html5QrCode.isScanning) return;
+    try {
+      const capabilities = html5QrCode.getRunningTrackCapabilities();
+      if (capabilities && capabilities.focusMode && capabilities.focusMode.includes('continuous')) {
+        await html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: "continuous" }] });
+        showToast("🎯 Kamera odaklandı");
+      }
+    } catch (e) {}
+  }
+
+  async function toggleTorch() {
+    if (!html5QrCode || !html5QrCode.isScanning) return;
+    try {
+      torchOn = !torchOn;
+      await html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
+      document.getElementById('btnTorch').style.background = torchOn ? '#fef3c7' : 'transparent';
+    } catch (e) {
+      showToast("Bu cihazda tarayıcı üzerinden flaş desteklenmiyor.");
     }
+  }
+
+  function stopScanner() {
+    if (html5QrCode) {
+      if (html5QrCode.isScanning) {
+        html5QrCode.stop().catch(() => {});
+      }
+    }
+    document.getElementById('btnStartScan').style.display = 'flex';
+    document.getElementById('camControls').style.display = 'none';
+    document.getElementById('camHint').style.display = 'none';
   }
 
   async function lookupIsbn(rawIsbn) {
