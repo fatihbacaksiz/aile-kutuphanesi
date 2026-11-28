@@ -7,7 +7,7 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#2563eb">
   <title>Aile Kütüphanesi</title>
-  <script src="https://unpkg.com/html5-qrcode" type="text/javascript"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" type="text/javascript"></script>
   <style>
     :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --success: #10b981; --warning: #f59e0b; }
     * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -66,18 +66,24 @@
         <input type="checkbox" id="batchMode" style="width:22px; height:22px; margin:0;">
       </div>
 
-      <div id="reader" onclick="refocusCamera()"></div>
+      <div id="reader" onclick="applyZoomAndFocus()"></div>
       <div id="camHint" style="display:none; font-size:12px; color:var(--muted); text-align:center; margin-bottom:8px;">
-        💡 Telefonu barkoddan <b>15-20 cm uzakta</b> tutun. Netleşmezse görüntüye dokunun.
+        💡 Telefonu <b>25-30 cm uzakta</b> tutun (2x yakınlaştırma aktif). Netleşmezse <b>📸 Samsung Kamera ile Çek</b> butonunu kullanın.
       </div>
 
-      <button id="btnStartScan" class="btn btn-primary" onclick="startScanner()">📷 Canlı Kamerayı Aç ve Barkod Okut</button>
-      
+      <button id="btnStartScan" class="btn btn-primary" onclick="startScanner()">📷 Canlı Kamerayı Aç (2x Yakınlaştırmalı)</button>
+
       <div id="camControls" class="cam-controls">
         <button id="btnTorch" class="btn btn-outline" style="flex:1;" onclick="toggleTorch()">🔦 Flaş</button>
-        <button class="btn btn-outline" style="flex:1;" onclick="refocusCamera()">🎯 Odakla</button>
+        <button class="btn btn-outline" style="flex:1;" onclick="toggleZoom()">🔍 Zoom (<span id="zoomLbl">2x</span>)</button>
         <button class="btn btn-outline" style="flex:1; border-color:#ef4444; color:#ef4444;" onclick="stopScanner()">⏹️ Durdur</button>
       </div>
+
+      <!-- Samsung Yerel Kamera Uygulamasını Açan Yedek Buton -->
+      <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event)">
+      <button class="btn btn-outline" style="margin-top:10px;" onclick="document.getElementById('nativeCamInput').click()">
+        📸 Samsung Kamera ile Fotoğraf Çekip Okut
+      </button>
 
       <div style="margin-top:14px; display:flex; gap:8px;">
         <input type="text" id="manualIsbn" inputmode="numeric" placeholder="Veya ISBN numarasını yazın..." style="margin:0;">
@@ -219,6 +225,7 @@
   let html5QrCode = null;
   let lastScanned = '';
   let torchOn = false;
+  let currentZoom = 2.0;
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('logEnd').valueAsDate = new Date();
@@ -267,13 +274,15 @@
     return await res.json();
   }
 
-  function startScanner() {
+  async function startScanner() {
+    stopScanner();
     document.getElementById('btnStartScan').style.display = 'none';
     document.getElementById('camControls').style.display = 'flex';
     document.getElementById('camHint').style.display = 'block';
     torchOn = false;
+    currentZoom = 2.0;
+    document.getElementById('zoomLbl').innerText = '2x';
 
-    // Sadece kitap barkod formatlarını (EAN-13, EAN-8) tarayarak hızı artırır
     const formatsToSupport = typeof Html5QrcodeSupportedFormats !== 'undefined'
       ? [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8]
       : undefined;
@@ -283,20 +292,24 @@
       experimentalFeatures: { useBarCodeDetectorIfSupported: true }
     });
 
+    // Samsung çoklu kamera diziliminde geniş açı yerine ana arka kamerayı seçmeye çalış
+    let cameraConfig = { facingMode: "environment" };
+    try {
+      const devices = await Html5Qrcode.getCameras();
+      const backCameras = devices.filter(d => d.label.toLowerCase().includes('back') || d.label.toLowerCase().includes('rear') || d.label.includes('0'));
+      if (backCameras.length > 0) {
+        cameraConfig = { deviceId: { exact: backCameras[0].id } };
+      }
+    } catch (e) {}
+
     const config = {
       fps: 15,
-      qrbox: { width: 280, height: 120 },
-      aspectRatio: 1.5,
-      videoConstraints: {
-        facingMode: "environment",
-        width: { ideal: 1920 },
-        height: { ideal: 1080 },
-        focusMode: "continuous"
-      }
+      qrbox: { width: 280, height: 130 },
+      aspectRatio: 1.5
     };
 
     html5QrCode.start(
-      { facingMode: "environment" },
+      cameraConfig,
       config,
       (decodedText) => {
         if (decodedText === lastScanned) return;
@@ -307,23 +320,36 @@
         lookupIsbn(decodedText);
       }
     ).then(() => {
-      // Kamera başladıktan sonra sürekli otomatik odaklamayı zorla
-      setTimeout(refocusCamera, 600);
+      // Samsung M31 için kamera açıldıktan 1.2 sn sonra 2x zoom ve sürekli odaklama uygula
+      setTimeout(applyZoomAndFocus, 1200);
     }).catch(err => {
       showToast("Kamera açılamadı: " + err);
       stopScanner();
     });
   }
 
-  async function refocusCamera() {
+  async function applyZoomAndFocus() {
     if (!html5QrCode || !html5QrCode.isScanning) return;
     try {
-      const capabilities = html5QrCode.getRunningTrackCapabilities();
-      if (capabilities && capabilities.focusMode && capabilities.focusMode.includes('continuous')) {
-        await html5QrCode.applyVideoConstraints({ advanced: [{ focusMode: "continuous" }] });
-        showToast("🎯 Kamera odaklandı");
+      const caps = html5QrCode.getRunningTrackCapabilities();
+      const advanced = [];
+      if (caps.focusMode && caps.focusMode.includes('continuous')) {
+        advanced.push({ focusMode: 'continuous' });
+      }
+      if (caps.zoom) {
+        const targetZoom = Math.min(currentZoom, caps.zoom.max || 2.0);
+        advanced.push({ zoom: targetZoom });
+      }
+      if (advanced.length > 0) {
+        await html5QrCode.applyVideoConstraints({ advanced: advanced });
       }
     } catch (e) {}
+  }
+
+  function toggleZoom() {
+    currentZoom = currentZoom === 2.0 ? 1.0 : (currentZoom === 1.0 ? 3.0 : 2.0);
+    document.getElementById('zoomLbl').innerText = currentZoom + 'x';
+    applyZoomAndFocus();
   }
 
   async function toggleTorch() {
@@ -333,19 +359,58 @@
       await html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
       document.getElementById('btnTorch').style.background = torchOn ? '#fef3c7' : 'transparent';
     } catch (e) {
-      showToast("Bu cihazda tarayıcı üzerinden flaş desteklenmiyor.");
+      showToast("Tarayıcı üzerinden flaş desteklenmiyor.");
     }
   }
 
   function stopScanner() {
-    if (html5QrCode) {
-      if (html5QrCode.isScanning) {
-        html5QrCode.stop().catch(() => {});
-      }
+    if (html5QrCode && html5QrCode.isScanning) {
+      html5QrCode.stop().catch(() => {});
     }
     document.getElementById('btnStartScan').style.display = 'flex';
     document.getElementById('camControls').style.display = 'none';
     document.getElementById('camHint').style.display = 'none';
+  }
+
+  // SAMSUNG KAMERA UYGULAMASI İLE ÇEKİLEN FOTOĞRAFTAN BARKOD ÇÖZÜMLEME
+  async function handleNativePhoto(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    stopScanner();
+    showToast("⏳ Fotoğraftaki barkod okunuyor...");
+
+    try {
+      // 1. Öncelik: Android Chrome Yerleşik BarcodeDetector (Yüksek çözünürlüklü fotoda çok keskindir)
+      if ('BarcodeDetector' in window) {
+        const bitmap = await createImageBitmap(file);
+        const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
+        const codes = await detector.detect(bitmap);
+        if (codes.length > 0) {
+          if (navigator.vibrate) navigator.vibrate(100);
+          document.getElementById('manualIsbn').value = codes[0].rawValue;
+          lookupIsbn(codes[0].rawValue);
+          event.target.value = '';
+          return;
+        }
+      }
+
+      // 2. Yedek: Html5Qrcode dosya tarayıcı
+      const div = document.createElement('div');
+      div.id = 'file-scan-' + Date.now();
+      div.style.display = 'none';
+      document.body.appendChild(div);
+      const fileScanner = new Html5Qrcode(div.id);
+      const code = await fileScanner.scanFile(file, false);
+      div.remove();
+      if (navigator.vibrate) navigator.vibrate(100);
+      document.getElementById('manualIsbn').value = code;
+      lookupIsbn(code);
+    } catch (err) {
+      const old = document.querySelector('[id^="file-scan-"]');
+      if (old) old.remove();
+      showToast("❌ Barkod seçilemedi. Flaş açıkken barkodu tam yatay ve net çekin.");
+    }
+    event.target.value = '';
   }
 
   async function lookupIsbn(rawIsbn) {
