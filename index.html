@@ -2,6 +2,7 @@
 <html lang="tr">
 <head>
   <meta charset="UTF-8">
+  <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
@@ -10,12 +11,12 @@
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js" type="text/javascript"></script>
   <style>
     :root { --primary: #2563eb; --bg: #f8fafc; --card: #ffffff; --text: #0f172a; --muted: #64748b; --border: #e2e8f0; --success: #10b981; --warning: #f59e0b; }
-    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; }
     body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 85px; }
     header { background: var(--primary); color: white; padding: 16px; text-align: center; font-weight: 700; font-size: 18px; position: sticky; top: 0; z-index: 100; }
     .container { max-width: 600px; margin: 0 auto; padding: 14px; }
     .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 14px; border: 1px solid var(--border); box-shadow: 0 1px 3px rgba(0,0,0,0.04); }
-    .btn { width: 100%; padding: 13px; border: none; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+    .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
     .btn-primary { background: var(--primary); color: white; }
     .btn-success { background: var(--success); color: white; }
     .btn-outline { background: transparent; border: 1.5px solid var(--primary); color: var(--primary); }
@@ -36,7 +37,7 @@
     .badge { display: inline-block; padding: 3px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }
     .badge-ok { background: #dcfce7; color: #166534; }
     .badge-loan { background: #fef3c7; color: #92400e; }
-    .toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 10px; background: #eff6ff; border-radius: 8px; }
+    .toggle-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 10px 12px; background: #eff6ff; border-radius: 8px; }
     .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); z-index: 1000; overflow-y: auto; padding: 16px; }
     .modal-content { background: white; border-radius: 14px; max-width: 550px; margin: 20px auto; padding: 18px; position: relative; }
     .close-btn { position: absolute; right: 14px; top: 12px; font-size: 22px; border: none; background: none; cursor: pointer; color: var(--muted); }
@@ -45,8 +46,6 @@
     .stat-card { background: #f8fafc; padding: 14px; border-radius: 10px; text-align: center; border: 1px solid var(--border); }
     .stat-num { font-size: 24px; font-weight: 800; color: var(--primary); }
     #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 1100; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-align: center; max-width: 90%; }
-    #reader { width: 100%; border-radius: 10px; overflow: hidden; margin-bottom: 10px; background: #000; }
-    .cam-controls { display: none; gap: 8px; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -55,7 +54,7 @@
 <div id="toast"></div>
 
 <div class="container">
-  <!-- SEKME 1: CANLI KAMERA & EKLE -->
+  <!-- SEKME 1: FOTOĞRAFLI BARKOD OKUYUCU & EKLE -->
   <div id="tab-scan" class="tab-content active">
     <div class="card">
       <div class="toggle-row">
@@ -66,23 +65,9 @@
         <input type="checkbox" id="batchMode" style="width:22px; height:22px; margin:0;">
       </div>
 
-      <div id="reader" onclick="applyZoomAndFocus()"></div>
-      <div id="camHint" style="display:none; font-size:12px; color:var(--muted); text-align:center; margin-bottom:8px;">
-        💡 Telefonu <b>25-30 cm uzakta</b> tutun (2x yakınlaştırma aktif). Netleşmezse <b>📸 Samsung Kamera ile Çek</b> butonunu kullanın.
-      </div>
-
-      <button id="btnStartScan" class="btn btn-primary" onclick="startScanner()">📷 Canlı Kamerayı Aç (2x Yakınlaştırmalı)</button>
-
-      <div id="camControls" class="cam-controls">
-        <button id="btnTorch" class="btn btn-outline" style="flex:1;" onclick="toggleTorch()">🔦 Flaş</button>
-        <button class="btn btn-outline" style="flex:1;" onclick="toggleZoom()">🔍 Zoom (<span id="zoomLbl">2x</span>)</button>
-        <button class="btn btn-outline" style="flex:1; border-color:#ef4444; color:#ef4444;" onclick="stopScanner()">⏹️ Durdur</button>
-      </div>
-
-      <!-- Samsung Yerel Kamera Uygulamasını Açan Yedek Buton -->
       <input type="file" id="nativeCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event)">
-      <button class="btn btn-outline" style="margin-top:10px;" onclick="document.getElementById('nativeCamInput').click()">
-        📸 Samsung Kamera ile Fotoğraf Çekip Okut
+      <button class="btn btn-primary" onclick="document.getElementById('nativeCamInput').click()">
+        📸 Kamera ile Barkod Fotoğrafı Çek
       </button>
 
       <div style="margin-top:14px; display:flex; gap:8px;">
@@ -94,22 +79,22 @@
     <div id="bookFormCard" class="card" style="display:none;">
       <h3 style="margin-top:0;">📖 Kitap Bilgileri</h3>
       <div style="display:flex; gap:12px; margin-bottom:12px;">
-        <img id="fCover" src="" class="book-cover">
+        <img id="fCover" src="" class="book-cover" alt="Kitap Kapağı">
         <div style="flex:1;">
-          <label>ISBN</label>
+          <label>ISBN Numarası</label>
           <input type="text" id="fIsbn" readonly style="background:#f1f5f9;">
         </div>
       </div>
       <label>Kitap Adı *</label>
-      <input type="text" id="fTitle">
+      <input type="text" id="fTitle" placeholder="Kitabın tam adını girin">
       <label>Yazar</label>
-      <input type="text" id="fAuthors">
+      <input type="text" id="fAuthors" placeholder="Yazar adı ve soyadı">
       <div style="display:flex; gap:8px;">
-        <div style="flex:1;"><label>Yayınevi</label><input type="text" id="fPublisher"></div>
-        <div style="width:100px;"><label>Sayfa</label><input type="number" id="fPages"></div>
+        <div style="flex:1;"><label>Yayınevi</label><input type="text" id="fPublisher" placeholder="Örn: Can Yayınları"></div>
+        <div style="width:105px;"><label>Sayfa Sayısı</label><input type="number" id="fPages" placeholder="0"></div>
       </div>
       <label>Kategori / Tür</label>
-      <input type="text" id="fCategory">
+      <input type="text" id="fCategory" placeholder="Örn: Roman, Bilim, Çocuk">
       <button class="btn btn-success" onclick="saveNewBook()">✅ Kütüphaneye Kaydet</button>
     </div>
   </div>
@@ -153,7 +138,7 @@
   <div class="modal-content">
     <button class="close-btn" onclick="closeModal()">✕</button>
     <div style="display:flex; gap:12px; margin-bottom:14px;">
-      <img id="mCover" src="" class="book-cover">
+      <img id="mCover" src="" class="book-cover" alt="Kapak">
       <div>
         <h3 id="mTitle" style="margin:0 0 4px 0;"></h3>
         <div id="mAuthor" style="font-size:14px; color:var(--muted);"></div>
@@ -185,8 +170,8 @@
         <option value="Arden Bulut">Arden Bulut</option>
       </select>
       <div style="display:flex; gap:8px;">
-        <div style="flex:1;"><label>Başlangıç</label><input type="date" id="logStart"></div>
-        <div style="flex:1;"><label>Bitiş</label><input type="date" id="logEnd"></div>
+        <div style="flex:1;"><label>Başlangıç Tarihi</label><input type="date" id="logStart"></div>
+        <div style="flex:1;"><label>Bitiş Tarihi</label><input type="date" id="logEnd"></div>
       </div>
       <label>Puan (1-5)</label>
       <select id="logRating">
@@ -209,7 +194,7 @@
 </div>
 
 <nav>
-  <button class="nav-item active" onclick="switchTab('scan', this)"><span class="nav-icon">📷</span>Tara</button>
+  <button class="nav-item active" onclick="switchTab('scan', this)"><span class="nav-icon">📸</span>Tara</button>
   <button class="nav-item" onclick="switchTab('library', this)"><span class="nav-icon">📚</span>Kütüphane</button>
   <button class="nav-item" onclick="switchTab('loans', this)"><span class="nav-icon">🤝</span>Ödünç</button>
   <button class="nav-item" onclick="switchTab('stats', this)"><span class="nav-icon">📊</span>İstatistik</button>
@@ -222,10 +207,6 @@
   let readingLogs = [];
   let currentBook = null;
   let currentFilter = 'all';
-  let html5QrCode = null;
-  let lastScanned = '';
-  let torchOn = false;
-  let currentZoom = 2.0;
 
   window.addEventListener('DOMContentLoaded', () => {
     document.getElementById('logEnd').valueAsDate = new Date();
@@ -239,12 +220,26 @@
     setTimeout(() => t.style.display = 'none', 4000);
   }
 
+  // Türkçe karakter duyarlı küçük harf dönüşümü (İ->i, I->ı)
+  function trLower(str) {
+    return String(str || '').toLocaleLowerCase('tr-TR');
+  }
+
+  // HTML içeriklerinde Türkçe karakter ve tırnak güvenliği
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function switchTab(tab, el) {
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     document.getElementById('tab-' + tab).classList.add('active');
     el.classList.add('active');
-    if (tab !== 'scan') stopScanner();
     if (tab === 'library') renderBooks();
     if (tab === 'loans') renderLoans();
     if (tab === 'stats') renderStats();
@@ -268,119 +263,19 @@
     const res = await fetch(API_URL, {
       method: 'POST',
       redirect: 'follow',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify(payload)
     });
     return await res.json();
   }
 
-  async function startScanner() {
-    stopScanner();
-    document.getElementById('btnStartScan').style.display = 'none';
-    document.getElementById('camControls').style.display = 'flex';
-    document.getElementById('camHint').style.display = 'block';
-    torchOn = false;
-    currentZoom = 2.0;
-    document.getElementById('zoomLbl').innerText = '2x';
-
-    const formatsToSupport = typeof Html5QrcodeSupportedFormats !== 'undefined'
-      ? [Html5QrcodeSupportedFormats.EAN_13, Html5QrcodeSupportedFormats.EAN_8]
-      : undefined;
-
-    html5QrCode = new Html5Qrcode("reader", {
-      formatsToSupport: formatsToSupport,
-      experimentalFeatures: { useBarCodeDetectorIfSupported: true }
-    });
-
-    // Samsung çoklu kamera diziliminde geniş açı yerine ana arka kamerayı seçmeye çalış
-    let cameraConfig = { facingMode: "environment" };
-    try {
-      const devices = await Html5Qrcode.getCameras();
-      const backCameras = devices.filter(d => d.label.toLowerCase().includes('back') || d.label.toLowerCase().includes('rear') || d.label.includes('0'));
-      if (backCameras.length > 0) {
-        cameraConfig = { deviceId: { exact: backCameras[0].id } };
-      }
-    } catch (e) {}
-
-    const config = {
-      fps: 15,
-      qrbox: { width: 280, height: 130 },
-      aspectRatio: 1.5
-    };
-
-    html5QrCode.start(
-      cameraConfig,
-      config,
-      (decodedText) => {
-        if (decodedText === lastScanned) return;
-        lastScanned = decodedText;
-        setTimeout(() => lastScanned = '', 3000);
-        if (navigator.vibrate) navigator.vibrate(100);
-        document.getElementById('manualIsbn').value = decodedText;
-        lookupIsbn(decodedText);
-      }
-    ).then(() => {
-      // Samsung M31 için kamera açıldıktan 1.2 sn sonra 2x zoom ve sürekli odaklama uygula
-      setTimeout(applyZoomAndFocus, 1200);
-    }).catch(err => {
-      showToast("Kamera açılamadı: " + err);
-      stopScanner();
-    });
-  }
-
-  async function applyZoomAndFocus() {
-    if (!html5QrCode || !html5QrCode.isScanning) return;
-    try {
-      const caps = html5QrCode.getRunningTrackCapabilities();
-      const advanced = [];
-      if (caps.focusMode && caps.focusMode.includes('continuous')) {
-        advanced.push({ focusMode: 'continuous' });
-      }
-      if (caps.zoom) {
-        const targetZoom = Math.min(currentZoom, caps.zoom.max || 2.0);
-        advanced.push({ zoom: targetZoom });
-      }
-      if (advanced.length > 0) {
-        await html5QrCode.applyVideoConstraints({ advanced: advanced });
-      }
-    } catch (e) {}
-  }
-
-  function toggleZoom() {
-    currentZoom = currentZoom === 2.0 ? 1.0 : (currentZoom === 1.0 ? 3.0 : 2.0);
-    document.getElementById('zoomLbl').innerText = currentZoom + 'x';
-    applyZoomAndFocus();
-  }
-
-  async function toggleTorch() {
-    if (!html5QrCode || !html5QrCode.isScanning) return;
-    try {
-      torchOn = !torchOn;
-      await html5QrCode.applyVideoConstraints({ advanced: [{ torch: torchOn }] });
-      document.getElementById('btnTorch').style.background = torchOn ? '#fef3c7' : 'transparent';
-    } catch (e) {
-      showToast("Tarayıcı üzerinden flaş desteklenmiyor.");
-    }
-  }
-
-  function stopScanner() {
-    if (html5QrCode && html5QrCode.isScanning) {
-      html5QrCode.stop().catch(() => {});
-    }
-    document.getElementById('btnStartScan').style.display = 'flex';
-    document.getElementById('camControls').style.display = 'none';
-    document.getElementById('camHint').style.display = 'none';
-  }
-
-  // SAMSUNG KAMERA UYGULAMASI İLE ÇEKİLEN FOTOĞRAFTAN BARKOD ÇÖZÜMLEME
+  // FOTOĞRAFTAN BARKOD ÇÖZÜMLEME (0° ve 90° döndürme destekli)
   async function handleNativePhoto(event) {
     const file = event.target.files[0];
     if (!file) return;
-    stopScanner();
     showToast("⏳ Fotoğraftaki barkod okunuyor...");
 
     try {
-      // 1. Öncelik: Android Chrome Yerleşik BarcodeDetector (Yüksek çözünürlüklü fotoda çok keskindir)
       if ('BarcodeDetector' in window) {
         const bitmap = await createImageBitmap(file);
         const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8'] });
@@ -394,7 +289,6 @@
         }
       }
 
-      // 2. Yedek: Html5Qrcode dosya tarayıcı
       const div = document.createElement('div');
       div.id = 'file-scan-' + Date.now();
       div.style.display = 'none';
@@ -420,14 +314,12 @@
     const existing = libraryBooks.find(b => b.isbn === isbn);
     if (existing) {
       showToast("Bu kitap zaten kütüphanede! Detay açılıyor...");
-      stopScanner();
-      openBookModal(existing);
+      openBookModalByIsbn(isbn);
       return;
     }
 
     const isBatch = document.getElementById('batchMode').checked;
     if (!isBatch) {
-      stopScanner();
       document.getElementById('bookFormCard').style.display = 'block';
       document.getElementById('fIsbn').value = isbn;
       document.getElementById('fTitle').value = 'Aranıyor...';
@@ -462,7 +354,7 @@
 
   async function saveNewBook() {
     const book = {
-      isbn: document.getElementById('fIsbn').value,
+      isbn: document.getElementById('fIsbn').value.trim(),
       title: document.getElementById('fTitle').value.trim(),
       authors: document.getElementById('fAuthors').value.trim(),
       publisher: document.getElementById('fPublisher').value.trim(),
@@ -492,10 +384,10 @@
   }
 
   function renderBooks() {
-    const q = document.getElementById('searchInput').value.toLowerCase();
+    const q = trLower(document.getElementById('searchInput').value);
     const list = document.getElementById('bookList');
     const filtered = libraryBooks.filter(b => {
-      const matchText = (b.title + ' ' + b.authors + ' ' + b.categories).toLowerCase().includes(q);
+      const matchText = trLower(b.title + ' ' + b.authors + ' ' + b.categories).includes(q);
       const matchFlt = currentFilter === 'all' || (currentFilter === 'loan' && b.status === 'Ödünç Verildi');
       return matchText && matchFlt;
     });
@@ -509,26 +401,28 @@
       const bookLogs = readingLogs.filter(l => l.isbn === b.isbn);
       const readers = [...new Set(bookLogs.map(l => l.reader))].join(', ');
       const badge = b.status === 'Ödünç Verildi'
-        ? `<span class="badge badge-loan">🤝 Ödünç: ${b.borrower}</span>`
+        ? `<span class="badge badge-loan">🤝 Ödünç: ${escapeHtml(b.borrower)}</span>`
         : `<span class="badge badge-ok">Kitaplıkta</span>`;
 
       return `
-        <div class="card book-item" onclick='openBookModal(${JSON.stringify(b).replace(/'/g, "&#39;")})'>
-          <img src="${b.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap'}" class="book-cover">
+        <div class="card book-item" onclick="openBookModalByIsbn('${escapeHtml(b.isbn)}')">
+          <img src="${escapeHtml(b.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap')}" class="book-cover" alt="Kapak">
           <div class="book-info">
-            <div class="book-title">${b.title}</div>
-            <div class="book-author">${b.authors || 'Yazar belirtilmemiş'}</div>
-            <div>${badge} ${readers ? `<span style="font-size:11px; color:var(--primary); margin-left:6px;">✔ ${readers}</span>` : ''}</div>
+            <div class="book-title">${escapeHtml(b.title)}</div>
+            <div class="book-author">${escapeHtml(b.authors || 'Yazar belirtilmemiş')}</div>
+            <div>${badge} ${readers ? `<span style="font-size:11px; color:var(--primary); margin-left:6px;">✔ ${escapeHtml(readers)}</span>` : ''}</div>
           </div>
         </div>
       `;
     }).join('');
   }
 
-  function openBookModal(book) {
+  function openBookModalByIsbn(isbn) {
+    const book = libraryBooks.find(b => b.isbn === isbn);
+    if (!book) return;
     currentBook = book;
-    document.getElementById('mTitle').innerText = book.title;
-    document.getElementById('mAuthor').innerText = book.authors;
+    document.getElementById('mTitle').innerText = book.title || '';
+    document.getElementById('mAuthor').innerText = book.authors || '';
     document.getElementById('mMeta').innerText = `${book.publisher || ''} ${book.pageCount ? '• ' + book.pageCount + ' sayfa' : ''}`;
     document.getElementById('mCover').src = book.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap';
 
@@ -575,7 +469,7 @@
       startDate: document.getElementById('logStart').value,
       endDate: document.getElementById('logEnd').value,
       rating: document.getElementById('logRating').value,
-      notes: document.getElementById('logNotes').value
+      notes: document.getElementById('logNotes').value.trim()
     };
     await postToApi({ action: 'addLog', log: log });
     showToast("✍️ Okuma kaydı ve yorum eklendi!");
@@ -595,13 +489,13 @@
     box.innerHTML = logs.map(l => `
       <div class="log-box">
         <div style="display:flex; justify-content:space-between; font-weight:700;">
-          <span>👤 ${l.reader}</span>
+          <span>👤 ${escapeHtml(l.reader)}</span>
           <span>${'⭐'.repeat(Number(l.rating) || 5)}</span>
         </div>
         <div style="font-size:11px; color:var(--muted); margin:2px 0 6px 0;">
-          ${l.startDate ? l.startDate + ' → ' : ''}${l.endDate || 'Tarih belirtilmedi'}
+          ${l.startDate ? escapeHtml(l.startDate) + ' → ' : ''}${escapeHtml(l.endDate || 'Tarih belirtilmedi')}
         </div>
-        <div>${l.notes || '<i>Yorum eklenmemiş</i>'}</div>
+        <div>${l.notes ? escapeHtml(l.notes) : '<i>Yorum eklenmemiş</i>'}</div>
       </div>
     `).join('');
   }
@@ -614,9 +508,9 @@
       return;
     }
     el.innerHTML = loaned.map(b => `
-      <div class="log-box" style="border-left-color:var(--warning); cursor:pointer;" onclick='openBookModal(${JSON.stringify(b).replace(/'/g, "&#39;")})'>
-        <strong>${b.title}</strong><br>
-        <span>Alan: <b>${b.borrower}</b> • Tarih: ${b.borrowDate}</span>
+      <div class="log-box" style="border-left-color:var(--warning); cursor:pointer;" onclick="openBookModalByIsbn('${escapeHtml(b.isbn)}')">
+        <strong>${escapeHtml(b.title)}</strong><br>
+        <span>Alan: <b>${escapeHtml(b.borrower)}</b> • Tarih: ${escapeHtml(b.borrowDate)}</span>
       </div>
     `).join('');
   }
@@ -643,7 +537,7 @@
       });
       return `
         <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border);">
-          <strong>👤 ${m}</strong>
+          <strong>👤 ${escapeHtml(m)}</strong>
           <span><b>${mLogs.length}</b> kitap (${pages.toLocaleString('tr-TR')} sayfa)</span>
         </div>
       `;
