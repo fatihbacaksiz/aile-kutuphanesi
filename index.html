@@ -386,6 +386,78 @@
     return await res.json();
   }
 
+  // ÇOK KAYNAKLI DOĞRUDAN ISBN SORGULAMA (Tarayıcı IP'si + Apps Script Yedeği)
+  async function smartFetchIsbn(rawIsbn) {
+    const isbn = String(rawIsbn || '').replace(/[^0-9X]/gi, '');
+    let result = { found: false, isbn: isbn, title: '', authors: '', publisher: '', pageCount: '', categories: '', thumbnail: '', source: '' };
+    if (isbn.length < 10) return result;
+
+    // 1. Doğrudan Tarayıcıdan Google Books (isbn: ön ekli ve düz sorgu)
+    const gQueries = ['isbn:' + isbn, isbn];
+    for (const q of gQueries) {
+      try {
+        const gRes = await fetch('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q));
+        if (gRes.ok) {
+          const gData = await gRes.json();
+          if (gData.totalItems > 0 && gData.items && gData.items[0].volumeInfo) {
+            const info = gData.items[0].volumeInfo;
+            return {
+              found: true,
+              isbn: isbn,
+              source: 'Google Books',
+              title: info.title || '',
+              authors: info.authors ? info.authors.join(', ') : '',
+              publisher: info.publisher || '',
+              pageCount: info.pageCount || '',
+              categories: info.categories ? info.categories.join(', ') : '',
+              thumbnail: (info.imageLinks && info.imageLinks.thumbnail) ? info.imageLinks.thumbnail.replace('http://', 'https://') : ''
+            };
+          }
+        }
+      } catch (e) {}
+    }
+
+    // 2. Doğrudan Tarayıcıdan Open Library Modern ISBN Uç Noktası
+    try {
+      const oRes = await fetch('https://openlibrary.org/isbn/' + isbn + '.json');
+      if (oRes.ok) {
+        const info = await oRes.json();
+        if (info && info.title) {
+          let authorNames = '';
+          if (info.authors && info.authors.length > 0 && info.authors[0].key) {
+            try {
+              const aRes = await fetch('https://openlibrary.org' + info.authors[0].key + '.json');
+              if (aRes.ok) {
+                const aData = await aRes.json();
+                authorNames = aData.name || '';
+              }
+            } catch (e) {}
+          }
+          return {
+            found: true,
+            isbn: isbn,
+            source: 'Open Library',
+            title: info.title || '',
+            authors: authorNames,
+            publisher: (info.publishers && info.publishers.length > 0) ? info.publishers[0] : '',
+            pageCount: info.number_of_pages || '',
+            categories: '',
+            thumbnail: 'https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg'
+          };
+        }
+      }
+    } catch (e) {}
+
+    // 3. Yedek: Apps Script Sunucu Üzerinden Sorgu
+    try {
+      const sRes = await fetch(API_URL + '?isbn=' + isbn, { redirect: 'follow' });
+      const sData = await sRes.json();
+      if (sData && sData.found) return sData;
+    } catch (e) {}
+
+    return result;
+  }
+
   // ORTAK BARKOD ÇÖZÜMLEYİCİ
   async function handleNativePhoto(event, target) {
     const file = event.target.files[0];
@@ -506,30 +578,24 @@
     }
     showToast("🔍 Kitap bilgisi aranıyor: " + isbn);
 
-    try {
-      const response = await fetch(API_URL + '?isbn=' + isbn, { redirect: 'follow' });
-      const res = await response.json();
+    const res = await smartFetchIsbn(isbn);
 
-      if (isBatch && res.found) {
-        const saveRes = await postToApi({ action: 'addBook', book: res });
-        showToast(saveRes.success ? "✅ Eklendi: " + res.title : saveRes.message);
-        loadData();
-        return;
-      }
-
-      document.getElementById('bookFormCard').style.display = 'block';
-      document.getElementById('fIsbn').value = isbn;
-      document.getElementById('fTitle').value = res.title || '';
-      document.getElementById('fAuthors').value = res.authors || '';
-      document.getElementById('fPublisher').value = res.publisher || '';
-      document.getElementById('fPages').value = res.pageCount || '';
-      document.getElementById('fCategory').value = res.categories || '';
-      document.getElementById('fCover').src = res.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap';
-      showToast(res.found ? "✅ Bulundu: " + res.title : "⚠️ Veritabanında yok, elle doldurabilirsiniz.");
-    } catch (err) {
-      document.getElementById('fTitle').value = '';
-      showToast("⚠️ Bilgi çekilemedi, elle doldurabilirsiniz.");
+    if (isBatch && res.found) {
+      const saveRes = await postToApi({ action: 'addBook', book: res });
+      showToast(saveRes.success ? "✅ Eklendi: " + res.title : saveRes.message);
+      loadData();
+      return;
     }
+
+    document.getElementById('bookFormCard').style.display = 'block';
+    document.getElementById('fIsbn').value = isbn;
+    document.getElementById('fTitle').value = res.title || '';
+    document.getElementById('fAuthors').value = res.authors || '';
+    document.getElementById('fPublisher').value = res.publisher || '';
+    document.getElementById('fPages').value = res.pageCount || '';
+    document.getElementById('fCategory').value = res.categories || '';
+    document.getElementById('fCover').src = res.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap';
+    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Veritabanında kayıt bulunamadı; el ile kayıt yapabilirsiniz.");
   }
 
   async function saveNewBook() {
@@ -566,20 +632,15 @@
     const isbn = String(document.getElementById('extIsbn').value || '').replace(/[^0-9X]/gi, '');
     if (isbn.length < 10) return showToast("⚠️ Geçerli bir ISBN girin.");
     showToast("🔍 Kitap bilgisi getiriliyor: " + isbn);
-    try {
-      const response = await fetch(API_URL + '?isbn=' + isbn, { redirect: 'follow' });
-      const res = await response.json();
-      if (res.found) {
-        document.getElementById('extTitle').value = res.title || '';
-        document.getElementById('extAuthors').value = res.authors || '';
-        document.getElementById('extPages').value = res.pageCount || '';
-        document.getElementById('extThumb').value = res.thumbnail || '';
-        showToast("✅ Bilgiler dolduruldu: " + res.title);
-      } else {
-        showToast("⚠️ Kayıt bulunamadı, bilgileri elle yazabilirsiniz.");
-      }
-    } catch (e) {
-      showToast("⚠️ Bilgi çekilemedi, elle yazabilirsiniz.");
+    const res = await smartFetchIsbn(isbn);
+    if (res.found) {
+      document.getElementById('extTitle').value = res.title || '';
+      document.getElementById('extAuthors').value = res.authors || '';
+      document.getElementById('extPages').value = res.pageCount || '';
+      document.getElementById('extThumb').value = res.thumbnail || '';
+      showToast("✅ Bilgiler dolduruldu (" + res.source + "): " + res.title);
+    } else {
+      showToast("⚠️ Kayıt bulunamadı, bilgileri elle yazabilirsiniz.");
     }
   }
 
