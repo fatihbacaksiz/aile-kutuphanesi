@@ -391,14 +391,6 @@
     let result = { found: false, isbn: isbn, title: '', authors: '', publisher: '', pageCount: '', categories: '', thumbnail: '', source: '' };
     if (isbn.length < 10) return result;
 
-    // 1. Önce Apps Script Üzerinden İdefix (Yerli Kitap Adı + Kapak) & Google Books
-    try {
-      const sRes = await fetch(API_URL + '?isbn=' + isbn, { redirect: 'follow' });
-      const sData = await sRes.json();
-      if (sData && sData.found) return sData;
-    } catch (e) {}
-
-    // 2. Doğrudan Tarayıcıdan Google Books Yedeği
     try {
       const gRes = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn);
       if (gRes.ok) {
@@ -415,6 +407,27 @@
             pageCount: info.pageCount || '',
             categories: info.categories ? info.categories.join(', ') : '',
             thumbnail: (info.imageLinks && info.imageLinks.thumbnail) ? info.imageLinks.thumbnail.replace('http://', 'https://') : ''
+          };
+        }
+      }
+    } catch (e) {}
+
+    try {
+      const oRes = await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&jscmd=data&format=json');
+      if (oRes.ok) {
+        const oData = await oRes.json();
+        const book = oData['ISBN:' + isbn];
+        if (book && book.title) {
+          return {
+            found: true,
+            isbn: isbn,
+            source: 'Open Library',
+            title: book.title || '',
+            authors: book.authors ? book.authors.map(a => a.name).join(', ') : '',
+            publisher: (book.publishers && book.publishers.length > 0) ? book.publishers[0].name : '',
+            pageCount: book.number_of_pages || '',
+            categories: book.subjects ? book.subjects.slice(0, 2).map(s => s.name).join(', ') : '',
+            thumbnail: (book.cover && book.cover.medium) ? book.cover.medium : 'https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg'
           };
         }
       }
@@ -560,7 +573,7 @@
     document.getElementById('fCategory').value = res.categories || '';
     document.getElementById('fCover').src = res.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap';
 
-    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Kayıt bulunamadı; el ile giriş yapabilirsiniz.");
+    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Katalogda bulunamadı; el ile giriş yapabilirsiniz.");
   }
 
   async function saveNewBook() {
@@ -605,7 +618,7 @@
       document.getElementById('extThumb').value = res.thumbnail || '';
       showToast("✅ Bilgiler dolduruldu (" + res.source + "): " + res.title);
     } else {
-      showToast("⚠️ Kayıt bulunamadı; bilgileri elle yazabilirsiniz.");
+      showToast("⚠️ Katalogda bulunamadı; bilgileri elle yazabilirsiniz.");
     }
   }
 
