@@ -118,7 +118,7 @@
 
       <div class="category-group-box">
         <label style="display:block; margin-bottom:2px;">🏷️ Ana Kategori *</label>
-        <select id="fMainCategory" onchange="updateSubCategoryPlaceholder()">
+        <select id="fMainCategory" onchange="updateSubCategoryPlaceholder('fMainCategory', 'fSubCategory')">
           <option value="Yetişkin Kitapları">Yetişkin Kitapları</option>
           <option value="Çocuk Kitapları">Çocuk Kitapları</option>
         </select>
@@ -303,6 +303,19 @@
       </div>
     </div>
 
+    <div class="category-group-box">
+      <div style="font-weight:700; font-size:14px; margin-bottom:8px;">🏷️ Kategori Düzenle</div>
+      <label style="display:block; margin-bottom:2px;">Ana Kategori</label>
+      <select id="mMainCategory" onchange="updateSubCategoryPlaceholder('mMainCategory', 'mSubCategory')">
+        <option value="Yetişkin Kitapları">Yetişkin Kitapları</option>
+        <option value="Çocuk Kitapları">Çocuk Kitapları</option>
+      </select>
+
+      <label style="display:block; margin-bottom:2px;">Alt Kategori (Elle Düzenleyebilirsiniz)</label>
+      <input type="text" id="mSubCategory" placeholder="Alt kategori yazın...">
+      <button type="button" class="btn btn-outline btn-sm" onclick="saveModalCategory()">💾 Kategoriyi Güncelle</button>
+    </div>
+
     <div style="background:#fffbeb; border:1px solid #fde68a; padding:12px; border-radius:10px; margin-bottom:16px;">
       <div style="font-weight:700; font-size:14px; margin-bottom:8px;">🤝 Ödünç Durumu</div>
       <div id="loanActiveBox" style="display:none;">
@@ -371,7 +384,8 @@
     const today = new Date();
     document.getElementById('modalLogEnd').valueAsDate = today;
     document.getElementById('extEndDate').valueAsDate = today;
-    updateSubCategoryPlaceholder();
+    updateSubCategoryPlaceholder('fMainCategory', 'fSubCategory');
+    updateSubCategoryPlaceholder('mMainCategory', 'mSubCategory');
     loadData();
   });
 
@@ -396,9 +410,9 @@
       .replace(/'/g, '&#39;');
   }
 
-  function updateSubCategoryPlaceholder() {
-    const mainCat = document.getElementById('fMainCategory').value;
-    const subInput = document.getElementById('fSubCategory');
+  function updateSubCategoryPlaceholder(mainId, subId) {
+    const mainCat = document.getElementById(mainId).value;
+    const subInput = document.getElementById(subId);
     if (mainCat === 'Çocuk Kitapları') {
       subInput.placeholder = 'Örn: Masal, Macera, Bilim, İlk Okuma';
     } else {
@@ -412,6 +426,28 @@
     return cleanSub ? `${cleanMain} > ${cleanSub}` : cleanMain;
   }
 
+  function splitCategoryParts(rawCat) {
+    const raw = String(rawCat || '').trim();
+    if (!raw) {
+      return { main: 'Yetişkin Kitapları', sub: '' };
+    }
+    if (raw.includes('>')) {
+      const parts = raw.split('>');
+      const left = trLower(parts[0]);
+      const main = left.includes('çocuk') ? 'Çocuk Kitapları' : 'Yetişkin Kitapları';
+      const sub = parts.slice(1).join('>').trim();
+      return { main, sub };
+    }
+    const lower = trLower(raw);
+    if (lower === 'çocuk kitapları' || lower.includes('çocuk')) {
+      return { main: 'Çocuk Kitapları', sub: lower === 'çocuk kitapları' ? '' : raw };
+    }
+    if (lower === 'yetişkin kitapları') {
+      return { main: 'Yetişkin Kitapları', sub: '' };
+    }
+    return { main: 'Yetişkin Kitapları', sub: raw };
+  }
+
   function applyFetchedCategory(rawCategories) {
     const text = trLower(rawCategories);
     const mainSelect = document.getElementById('fMainCategory');
@@ -422,7 +458,7 @@
     } else {
       mainSelect.value = 'Yetişkin Kitapları';
     }
-    updateSubCategoryPlaceholder();
+    updateSubCategoryPlaceholder('fMainCategory', 'fSubCategory');
     subInput.value = '';
   }
 
@@ -960,6 +996,11 @@
     document.getElementById('mMeta').innerText = `${book.publisher || ''}${book.categories ? ' • ' + book.categories : ''}${book.pageCount ? ' • ' + book.pageCount + ' sayfa' : ''}`;
     document.getElementById('mCover').src = book.thumbnail || '';
 
+    const catParts = splitCategoryParts(book.categories || '');
+    document.getElementById('mMainCategory').value = catParts.main;
+    updateSubCategoryPlaceholder('mMainCategory', 'mSubCategory');
+    document.getElementById('mSubCategory').value = catParts.sub;
+
     if (book.status === 'Ödünç Verildi') {
       document.getElementById('loanActiveBox').style.display = 'block';
       document.getElementById('loanFormBox').style.display = 'none';
@@ -973,6 +1014,25 @@
 
     renderModalLogs(book.isbn);
     document.getElementById('bookModal').style.display = 'block';
+  }
+
+  async function saveModalCategory() {
+    if (!currentBook) return;
+    const mainCat = document.getElementById('mMainCategory').value;
+    const subCat = document.getElementById('mSubCategory').value;
+    const updatedCat = combineCategory(mainCat, subCat);
+
+    showToast("💾 Kategori güncelleniyor...");
+    const res = await postToApi({ action: 'updateCategory', isbn: currentBook.isbn, categories: updatedCat });
+    if (res.success) {
+      currentBook.categories = updatedCat;
+      document.getElementById('mMeta').innerText = `${currentBook.publisher || ''}${updatedCat ? ' • ' + updatedCat : ''}${currentBook.pageCount ? ' • ' + currentBook.pageCount + ' sayfa' : ''}`;
+      showToast("✅ Kategori güncellendi: " + updatedCat);
+      renderBooks();
+      loadData();
+    } else {
+      showToast(res.message || "Kategori güncellenemedi.");
+    }
   }
 
   function closeModal() { document.getElementById('bookModal').style.display = 'none'; }
