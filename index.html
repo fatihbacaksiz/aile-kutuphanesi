@@ -491,51 +491,75 @@
   }
 
   function applyQuickMetadataText(rawText, target) {
-    const text = String(rawText || '').trim();
-    if (!text) return showToast("⚠️ Önce metni kutuya yapıştırın.");
+  const text = String(rawText || '').trim();
+  if (!text) return showToast("⚠️ Yapıştırılacak metin boş.");
 
-    const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-    let title = '', authors = '', publisher = '', pages = '';
+  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  let title = '';
+  let authors = '';
+  let publisher = '';
+  let pages = '';
 
-    const pageMatch = text.match(/Sayfa\s*(?:Sayısı)?\s*[:\-]?\s*(\d{2,4})/i) || text.match(/(\d{2,4})\s*sayfa/i);
-    if (pageMatch) pages = pageMatch[1];
+  const pageMatch = text.match(/Sayfa\s*(?:Sayısı)?\s*[:\-]?\s*(\d{1,4})/i) || text.match(/(\d{1,4})\s*sayfa/i);
+  if (pageMatch) pages = pageMatch[1];
 
-    const pubMatch = text.match(/Yayınevi\s*[:\-]?\s*([^\n\r\|]+)/i) ||
-                     text.match(/([A-ZÇĞİÖŞÜ][a-zçğıöşüA-ZÇĞİÖŞÜ0-9\s]{1,25}(?:Yayınları|Kitabevi|Yayıncılık|Basım))/);
-    if (pubMatch) publisher = pubMatch[1].trim();
-
-    const autMatch = text.match(/Yazar\s*[:\-]?\s*([^\n\r\|]+)/i);
-    if (autMatch) {
-      authors = autMatch[1].trim();
-    }
-
-    const firstLine = lines[0] || text;
-    const parts = firstLine.split(/\s*\|\s*|\s+-\s+|\s*\/\s*/).map(s => s.trim()).filter(Boolean);
-    title = parts[0] || firstLine;
-
-    if (!authors && parts[1] && !/(?:Yayınları|Kitabevi|Yayıncılık|Basım|sayfa)/i.test(parts[1])) {
-      authors = parts[1];
-    }
-    if (!publisher && parts[2]) {
-      publisher = parts[2];
-    }
-
-    if (publisher && title.endsWith(publisher)) {
-      title = title.replace(publisher, '').trim();
-    }
-
-    if (target === 'external') {
-      if (title) document.getElementById('extTitle').value = title;
-      if (authors) document.getElementById('extAuthors').value = authors;
-      if (pages) document.getElementById('extPages').value = pages;
-    } else {
-      if (title) document.getElementById('fTitle').value = title;
-      if (authors) document.getElementById('fAuthors').value = authors;
-      if (publisher) document.getElementById('fPublisher').value = publisher;
-      if (pages) document.getElementById('fPages').value = pages;
-    }
-    showToast("✅ Bilgiler kutulara dağıtıldı!");
+  const pubLabelMatch = text.match(/Yayınevi\s*[:\-]\s*([^\n\r|]+)/i);
+  const pubNameMatch = text.match(/([A-ZÇĞİÖŞÜa-zçğıöşü0-9&\s]{2,45}?(?:Yayınları|Kitabevi|Yayıncılık|Basım|Neşriyat))/);
+  if (pubLabelMatch && pubLabelMatch[1]) {
+    publisher = pubLabelMatch[1].trim();
+  } else if (pubNameMatch && pubNameMatch[1]) {
+    publisher = pubNameMatch[1].trim();
   }
+
+  const autLabelMatch = text.match(/(?:Yazar|Yazarlar|Eser Sahibi)\s*[:\-]\s*([^\n\r|]+)/i);
+  if (autLabelMatch && autLabelMatch[1]) {
+    authors = autLabelMatch[1].trim();
+  }
+
+  const firstLine = lines[0] || text;
+  const parts = firstLine.split(/\s*\|\s*|\s+-\s+|\s*\/\s*/).map(s => s.trim()).filter(Boolean);
+
+  title = parts[0] || firstLine;
+
+  if (!authors && parts[1]) {
+    const candidateAuthor = parts[1];
+    const isPub = /(?:Yayınları|Kitabevi|Yayıncılık|Basım|Neşriyat)/i.test(candidateAuthor);
+    const isPage = /^\d{1,4}(\s*sayfa)?$/i.test(candidateAuthor);
+    if (!isPub && !isPage) {
+      authors = candidateAuthor;
+    } else if (isPub && !publisher) {
+      publisher = candidateAuthor;
+    }
+  }
+
+  if (!publisher && parts[2]) {
+    const candidatePub = parts[2];
+    if (!/^\d{1,4}(\s*sayfa)?$/i.test(candidatePub)) {
+      publisher = candidatePub;
+    }
+  }
+
+  if (publisher) {
+    const escapedPub = publisher.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    title = title.replace(new RegExp('\\s*' + escapedPub + '\\s*$', 'i'), '').trim();
+    if (authors) {
+      authors = authors.replace(new RegExp('\\s*' + escapedPub + '\\s*$', 'i'), '').trim();
+    }
+  }
+
+  if (target === 'external') {
+    if (title) document.getElementById('extTitle').value = title;
+    if (authors) document.getElementById('extAuthors').value = authors;
+    if (pages) document.getElementById('extPages').value = pages;
+  } else {
+    if (title) document.getElementById('fTitle').value = title;
+    if (authors) document.getElementById('fAuthors').value = authors;
+    if (publisher) document.getElementById('fPublisher').value = publisher;
+    if (pages) document.getElementById('fPages').value = pages;
+  }
+
+  showToast("✅ Bilgiler kutulara ayrıştırıldı!");
+}
 
   async function handleNativePhoto(event, target) {
     const file = event.target.files[0];
