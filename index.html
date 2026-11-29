@@ -458,6 +458,35 @@
       }
     } catch (e) {}
 
+    // 3. D&R Arama Yedeği (CORS/ağ engeli olursa sessizce geçer)
+    try {
+      const drRes = await fetch('https://www.dr.com.tr/arama?q=' + encodeURIComponent(isbn));
+      if (drRes.ok) {
+        const html = await drRes.text();
+        const ldMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/i);
+        if (ldMatch && ldMatch[1]) {
+          const parsed = JSON.parse(ldMatch[1]);
+          const item = parsed && parsed.itemListElement
+            ? (parsed.itemListElement[0].item || parsed.itemListElement[0])
+            : parsed;
+          if (item && item.name) {
+            const thumb = Array.isArray(item.image) ? (item.image[0] || '') : (item.image || '');
+            return {
+              found: true,
+              isbn: isbn,
+              source: 'D&R',
+              title: String(item.name).trim(),
+              authors: '',
+              publisher: '',
+              pageCount: '',
+              categories: '',
+              thumbnail: thumb ? String(thumb).replace('http://', 'https://') : ''
+            };
+          }
+        }
+      }
+    } catch (e) {}
+
     return result;
   }
 
