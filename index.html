@@ -50,6 +50,7 @@
     .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
     .chip { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .cover-manual-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 10px; margin-bottom: 12px; }
     #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 1100; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-align: center; max-width: 90%; }
   </style>
 </head>
@@ -83,13 +84,28 @@
 
     <div id="bookFormCard" class="card" style="display:none;">
       <h3 style="margin-top:0;">📖 Ev Kütüphanesine Ekle</h3>
-      <div style="display:flex; gap:12px; margin-bottom:12px;">
+      <div style="display:flex; gap:12px; margin-bottom:10px;">
         <img id="fCover" src="" class="book-cover" alt="Kitap Kapağı">
         <div style="flex:1;">
           <label>ISBN Numarası</label>
           <input type="text" id="fIsbn" readonly style="background:#f1f5f9;">
         </div>
       </div>
+
+      <div class="cover-manual-box">
+        <label style="display:block; margin-bottom:4px;">🖼️ Kapak Görseli (URL veya Fotoğraf)</label>
+        <input type="text" id="fCoverUrl" placeholder="Kapak görseli bağlantısı (https://...)" oninput="syncCoverFromUrl('library')" style="margin-bottom:8px; font-size:13px;">
+        <input type="file" id="fCoverFile" accept="image/*" capture="environment" style="display:none;" onchange="handleManualCoverFile(event, 'library')">
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="document.getElementById('fCoverFile').click()">
+            📷 Kapak Fotoğrafı Seç / Çek
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" style="border-color:#94a3b8; color:#475569;" onclick="clearManualCover('library')">
+            Temizle
+          </button>
+        </div>
+      </div>
+
       <label>Kitap Adı *</label>
       <input type="text" id="fTitle" placeholder="Kitabın tam adını girin">
       <label>Yazar</label>
@@ -141,6 +157,25 @@
         <div style="display:flex; gap:8px; margin-bottom:8px;">
           <input type="text" id="extIsbn" inputmode="numeric" placeholder="İsteğe bağlı ISBN..." style="margin:0;">
           <button type="button" class="btn btn-primary btn-sm" onclick="fetchForExternal()">Getir</button>
+        </div>
+
+        <div class="cover-manual-box">
+          <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
+            <img id="extCoverPreview" src="" class="book-cover" alt="Kapak Önizleme" style="width:44px; height:64px;">
+            <div style="flex:1;">
+              <label style="display:block; margin-bottom:2px;">🖼️ Kapak Görseli (URL veya Fotoğraf)</label>
+              <input type="text" id="extCoverUrl" placeholder="Kapak URL (https://...)" oninput="syncCoverFromUrl('external')" style="margin:0; font-size:13px;">
+            </div>
+          </div>
+          <input type="file" id="extCoverFile" accept="image/*" capture="environment" style="display:none;" onchange="handleManualCoverFile(event, 'external')">
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn btn-outline btn-sm" style="flex:1; border-color:var(--purple); color:var(--purple);" onclick="document.getElementById('extCoverFile').click()">
+              📷 Kapak Fotoğrafı Seç / Çek
+            </button>
+            <button type="button" class="btn btn-outline btn-sm" style="border-color:#94a3b8; color:#475569;" onclick="clearManualCover('external')">
+              Temizle
+            </button>
+          </div>
         </div>
 
         <label>Kitap Adı *</label>
@@ -347,6 +382,55 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function setCoverTarget(target, src) {
+    const clean = String(src || '').trim();
+    if (target === 'external') {
+      document.getElementById('extThumb').value = clean;
+      document.getElementById('extCoverUrl').value = clean.startsWith('data:') ? '' : clean;
+      document.getElementById('extCoverPreview').src = clean || '';
+    } else {
+      document.getElementById('fCover').src = clean || '';
+      document.getElementById('fCoverUrl').value = clean.startsWith('data:') ? '' : clean;
+    }
+  }
+
+  function syncCoverFromUrl(target) {
+    if (target === 'external') {
+      const val = document.getElementById('extCoverUrl').value.trim();
+      document.getElementById('extThumb').value = val;
+      document.getElementById('extCoverPreview').src = val || '';
+    } else {
+      const val = document.getElementById('fCoverUrl').value.trim();
+      document.getElementById('fCover').src = val || '';
+    }
+  }
+
+  function clearManualCover(target) {
+    if (target === 'external') {
+      document.getElementById('extCoverFile').value = '';
+    } else {
+      document.getElementById('fCoverFile').value = '';
+    }
+    setCoverTarget(target, '');
+    showToast("Kapak temizlendi.");
+  }
+
+  async function handleManualCoverFile(event, target) {
+    const file = event.target.files[0];
+    if (!file) return;
+    showToast("⏳ Kapak fotoğrafı hazırlanıyor...");
+    try {
+      const img = await loadImageFromFile(file);
+      const canvas = buildProcessedCanvas(img, 1.0, 0, 320);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      setCoverTarget(target, dataUrl);
+      showToast("✅ Kapak fotoğrafı eklendi!");
+    } catch (err) {
+      showToast("❌ Kapak görseli yüklenemedi: " + err.message);
+    }
+    event.target.value = '';
   }
 
   function switchTab(tab, el) {
@@ -596,15 +680,19 @@
     document.getElementById('fPublisher').value = res.publisher || '';
     document.getElementById('fPages').value = res.pageCount || '';
     document.getElementById('fCategory').value = res.categories || '';
-    document.getElementById('fCover').src = res.thumbnail || '';
+    setCoverTarget('library', res.thumbnail || '');
 
-    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Katalogda bulunamadı; bilgileri girip kaydedebilirsiniz.");
+    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Katalogda bulunamadı; bilgileri ve kapağı manuel girebilirsiniz.");
   }
 
   async function saveNewBook() {
     const isbn = document.getElementById('fIsbn').value.trim();
     const title = document.getElementById('fTitle').value.trim();
     if (!title) return showToast("Lütfen kitap adını girin.");
+
+    const manualUrl = document.getElementById('fCoverUrl').value.trim();
+    const previewSrc = document.getElementById('fCover').getAttribute('src') || '';
+    const finalCover = manualUrl || previewSrc;
 
     const book = {
       isbn: isbn,
@@ -613,7 +701,7 @@
       publisher: document.getElementById('fPublisher').value.trim(),
       pageCount: document.getElementById('fPages').value,
       categories: document.getElementById('fCategory').value.trim(),
-      thumbnail: document.getElementById('fCover').getAttribute('src') || ''
+      thumbnail: finalCover
     };
 
     showToast("💾 Kaydediliyor...");
@@ -622,6 +710,7 @@
       showToast("📚 Kitap kitaplığa eklendi!");
       document.getElementById('bookFormCard').style.display = 'none';
       document.getElementById('manualIsbn').value = '';
+      setCoverTarget('library', '');
       loadData();
     } else {
       showToast(res.message);
@@ -639,7 +728,7 @@
 
     showToast("🔍 Kitap bilgisi getiriliyor: " + isbn);
     const res = await smartFetchIsbn(isbn);
-    document.getElementById('extThumb').value = res.thumbnail || '';
+    setCoverTarget('external', res.thumbnail || '');
 
     if (res.found) {
       document.getElementById('extTitle').value = res.title || '';
@@ -647,7 +736,7 @@
       document.getElementById('extPages').value = res.pageCount || '';
       showToast("✅ Bilgiler dolduruldu (" + res.source + "): " + res.title);
     } else {
-      showToast("⚠️ Katalogda bulunamadı; bilgileri elle yazabilirsiniz.");
+      showToast("⚠️ Katalogda bulunamadı; bilgileri ve kapağı elle girebilirsiniz.");
     }
   }
 
@@ -658,12 +747,16 @@
     if (!endDate) return showToast("Lütfen okuma/bitiş tarihini seçin.");
 
     const rawIsbn = document.getElementById('extIsbn').value.trim();
+    const manualUrl = document.getElementById('extCoverUrl').value.trim();
+    const hiddenThumb = document.getElementById('extThumb').value.trim();
+    const finalCover = manualUrl || hiddenThumb;
+
     const log = {
       isbn: rawIsbn || ('DIS-' + Date.now()),
       title: title,
       authors: document.getElementById('extAuthors').value.trim(),
       pageCount: document.getElementById('extPages').value,
-      thumbnail: document.getElementById('extThumb').value || '',
+      thumbnail: finalCover,
       reader: document.getElementById('extReader').value,
       startDate: '',
       endDate: endDate,
@@ -680,8 +773,8 @@
       document.getElementById('extTitle').value = '';
       document.getElementById('extAuthors').value = '';
       document.getElementById('extPages').value = '';
-      document.getElementById('extThumb').value = '';
       document.getElementById('extNotes').value = '';
+      setCoverTarget('external', '');
       document.getElementById('externalReadForm').style.display = 'none';
       loadData();
     }
