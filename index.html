@@ -50,8 +50,6 @@
     .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
     .chip { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .helper-box { background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 12px; margin-bottom: 14px; }
-    .helper-link { display: block; text-align: center; padding: 9px; background: #fff; border: 1px solid #fcd34d; border-radius: 8px; color: #92400e; text-decoration: none; font-size: 13px; font-weight: 700; margin: 8px 0; }
     #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 1100; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-align: center; max-width: 90%; }
   </style>
 </head>
@@ -85,17 +83,6 @@
 
     <div id="bookFormCard" class="card" style="display:none;">
       <h3 style="margin-top:0;">📖 Ev Kütüphanesine Ekle</h3>
-
-      <div id="localBookHelper" class="helper-box" style="display:none;">
-        <div style="font-size:12px; font-weight:700; color:#92400e;">🇹🇷 Açık Katalogda Yok: Google'da Aratıp Metni Yapıştırın</div>
-        <a id="hlGoogle" href="#" target="_blank" rel="noopener noreferrer" class="helper-link">🌐 Google'da ISBN + Kitap Ara</a>
-        <label style="font-size:12px;">Kopyaladığınız Başlık / Künye Metnini Buraya Yapıştırın</label>
-        <input type="text" id="hlRawText" placeholder="Örn: Kitap Adı - Yazar Adı - Yayınevi - 240 sayfa" style="margin-bottom:8px;">
-        <button type="button" class="btn btn-sm" style="width:100%; background:#d97706; color:#fff;" onclick="applyQuickMetadataText(document.getElementById('hlRawText').value, 'library')">
-          ✨ Yapıştırılan Metni Kutulara Dağıt
-        </button>
-      </div>
-
       <div style="display:flex; gap:12px; margin-bottom:12px;">
         <img id="fCover" src="" class="book-cover" alt="Kitap Kapağı">
         <div style="flex:1;">
@@ -129,7 +116,7 @@
     <div id="bookList">Yükleniyor...</div>
   </div>
 
-  <!-- SEKME 3: OKUNAN KİTAPLAR (KÜTÜPHANE DIŞI + KÜTÜPHANE İÇİ) -->
+  <!-- SEKME 3: OKUNAN KİTAPLAR -->
   <div id="tab-read" class="tab-content">
     <div class="card" style="padding:12px;">
       <button type="button" class="btn btn-purple" onclick="toggleExternalForm()">
@@ -154,16 +141,6 @@
         <div style="display:flex; gap:8px; margin-bottom:8px;">
           <input type="text" id="extIsbn" inputmode="numeric" placeholder="İsteğe bağlı ISBN..." style="margin:0;">
           <button type="button" class="btn btn-primary btn-sm" onclick="fetchForExternal()">Getir</button>
-        </div>
-
-        <div id="extLocalHelper" class="helper-box" style="display:none;">
-          <div style="font-size:12px; font-weight:700; color:#92400e;">🇹🇷 Açık Katalogda Yok: Google'da Aratıp Metni Yapıştırın</div>
-          <a id="extHlGoogle" href="#" target="_blank" rel="noopener noreferrer" class="helper-link">🌐 Google'da ISBN + Kitap Ara</a>
-          <label style="font-size:12px;">Kopyaladığınız Başlık / Künye Metnini Buraya Yapıştırın</label>
-          <input type="text" id="extHlRawText" placeholder="Örn: Kitap Adı - Yazar Adı - 240 sayfa" style="margin-bottom:8px;">
-          <button type="button" class="btn btn-sm" style="width:100%; background:#d97706; color:#fff;" onclick="applyQuickMetadataText(document.getElementById('extHlRawText').value, 'external')">
-            ✨ Yapıştırılan Metni Kutulara Dağıt
-          </button>
         </div>
 
         <label>Kitap Adı *</label>
@@ -194,7 +171,6 @@
       </div>
     </div>
 
-    <!-- Kişi ve Yıl Filtresi -->
     <div class="card" style="padding:12px;">
       <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">👤 OKUYAN KİŞİ</div>
       <div class="chip-row" id="readerChips">
@@ -415,151 +391,37 @@
     let result = { found: false, isbn: isbn, title: '', authors: '', publisher: '', pageCount: '', categories: '', thumbnail: '', source: '' };
     if (isbn.length < 10) return result;
 
-    const gQueries = ['isbn:' + isbn, isbn];
-    for (const q of gQueries) {
-      try {
-        const gRes = await fetch('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q));
-        if (gRes.ok) {
-          const gData = await gRes.json();
-          if (gData.totalItems > 0 && gData.items && gData.items[0].volumeInfo) {
-            const info = gData.items[0].volumeInfo;
-            return {
-              found: true,
-              isbn: isbn,
-              source: 'Google Books',
-              title: info.title || '',
-              authors: info.authors ? info.authors.join(', ') : '',
-              publisher: info.publisher || '',
-              pageCount: info.pageCount || '',
-              categories: info.categories ? info.categories.join(', ') : '',
-              thumbnail: (info.imageLinks && info.imageLinks.thumbnail) ? info.imageLinks.thumbnail.replace('http://', 'https://') : ''
-            };
-          }
-        }
-      } catch (e) {}
-    }
-
-    try {
-      const oRes = await fetch('https://openlibrary.org/api/books?bibkeys=ISBN:' + isbn + '&jscmd=data&format=json');
-      if (oRes.ok) {
-        const oData = await oRes.json();
-        const book = oData['ISBN:' + isbn];
-        if (book && book.title) {
-          return {
-            found: true,
-            isbn: isbn,
-            source: 'Open Library',
-            title: book.title || '',
-            authors: book.authors ? book.authors.map(a => a.name).join(', ') : '',
-            publisher: (book.publishers && book.publishers.length > 0) ? book.publishers[0].name : '',
-            pageCount: book.number_of_pages || '',
-            categories: book.subjects ? book.subjects.slice(0, 2).map(s => s.name).join(', ') : '',
-            thumbnail: (book.cover && book.cover.medium) ? book.cover.medium : 'https://covers.openlibrary.org/b/isbn/' + isbn + '-M.jpg'
-          };
-        }
-      }
-    } catch (e) {}
-
-    try {
-      const bdRes = await fetch('https://api.openbd.jp/v1/get?isbn=' + isbn);
-      if (bdRes.ok) {
-        const bdData = await bdRes.json();
-        const summary = bdData && bdData[0] && bdData[0].summary;
-        if (summary && summary.title) {
-          return {
-            found: true,
-            isbn: isbn,
-            source: 'OpenBD',
-            title: summary.title || '',
-            authors: summary.author || '',
-            publisher: summary.publisher || '',
-            pageCount: '',
-            categories: '',
-            thumbnail: summary.cover || ''
-          };
-        }
-      }
-    } catch (e) {}
-
+    // 1. Önce Apps Script Üzerinden İdefix (Yerli Kitap Adı + Kapak) & Google Books
     try {
       const sRes = await fetch(API_URL + '?isbn=' + isbn, { redirect: 'follow' });
       const sData = await sRes.json();
       if (sData && sData.found) return sData;
     } catch (e) {}
 
+    // 2. Doğrudan Tarayıcıdan Google Books Yedeği
+    try {
+      const gRes = await fetch('https://www.googleapis.com/books/v1/volumes?q=isbn:' + isbn);
+      if (gRes.ok) {
+        const gData = await gRes.json();
+        if (gData.totalItems > 0 && gData.items && gData.items[0].volumeInfo) {
+          const info = gData.items[0].volumeInfo;
+          return {
+            found: true,
+            isbn: isbn,
+            source: 'Google Books',
+            title: info.title || '',
+            authors: info.authors ? info.authors.join(', ') : '',
+            publisher: info.publisher || '',
+            pageCount: info.pageCount || '',
+            categories: info.categories ? info.categories.join(', ') : '',
+            thumbnail: (info.imageLinks && info.imageLinks.thumbnail) ? info.imageLinks.thumbnail.replace('http://', 'https://') : ''
+          };
+        }
+      }
+    } catch (e) {}
+
     return result;
   }
-
-  function applyQuickMetadataText(rawText, target) {
-  const text = String(rawText || '').trim();
-  if (!text) return showToast("⚠️ Yapıştırılacak metin boş.");
-
-  const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-  let title = '';
-  let authors = '';
-  let publisher = '';
-  let pages = '';
-
-  const pageMatch = text.match(/Sayfa\s*(?:Sayısı)?\s*[:\-]?\s*(\d{1,4})/i) || text.match(/(\d{1,4})\s*sayfa/i);
-  if (pageMatch) pages = pageMatch[1];
-
-  const pubLabelMatch = text.match(/Yayınevi\s*[:\-]\s*([^\n\r|]+)/i);
-  const pubNameMatch = text.match(/([A-ZÇĞİÖŞÜa-zçğıöşü0-9&\s]{2,45}?(?:Yayınları|Kitabevi|Yayıncılık|Basım|Neşriyat))/);
-  if (pubLabelMatch && pubLabelMatch[1]) {
-    publisher = pubLabelMatch[1].trim();
-  } else if (pubNameMatch && pubNameMatch[1]) {
-    publisher = pubNameMatch[1].trim();
-  }
-
-  const autLabelMatch = text.match(/(?:Yazar|Yazarlar|Eser Sahibi)\s*[:\-]\s*([^\n\r|]+)/i);
-  if (autLabelMatch && autLabelMatch[1]) {
-    authors = autLabelMatch[1].trim();
-  }
-
-  const firstLine = lines[0] || text;
-  const parts = firstLine.split(/\s*\|\s*|\s+-\s+|\s*\/\s*/).map(s => s.trim()).filter(Boolean);
-
-  title = parts[0] || firstLine;
-
-  if (!authors && parts[1]) {
-    const candidateAuthor = parts[1];
-    const isPub = /(?:Yayınları|Kitabevi|Yayıncılık|Basım|Neşriyat)/i.test(candidateAuthor);
-    const isPage = /^\d{1,4}(\s*sayfa)?$/i.test(candidateAuthor);
-    if (!isPub && !isPage) {
-      authors = candidateAuthor;
-    } else if (isPub && !publisher) {
-      publisher = candidateAuthor;
-    }
-  }
-
-  if (!publisher && parts[2]) {
-    const candidatePub = parts[2];
-    if (!/^\d{1,4}(\s*sayfa)?$/i.test(candidatePub)) {
-      publisher = candidatePub;
-    }
-  }
-
-  if (publisher) {
-    const escapedPub = publisher.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    title = title.replace(new RegExp('\\s*' + escapedPub + '\\s*$', 'i'), '').trim();
-    if (authors) {
-      authors = authors.replace(new RegExp('\\s*' + escapedPub + '\\s*$', 'i'), '').trim();
-    }
-  }
-
-  if (target === 'external') {
-    if (title) document.getElementById('extTitle').value = title;
-    if (authors) document.getElementById('extAuthors').value = authors;
-    if (pages) document.getElementById('extPages').value = pages;
-  } else {
-    if (title) document.getElementById('fTitle').value = title;
-    if (authors) document.getElementById('fAuthors').value = authors;
-    if (publisher) document.getElementById('fPublisher').value = publisher;
-    if (pages) document.getElementById('fPages').value = pages;
-  }
-
-  showToast("✅ Bilgiler kutulara ayrıştırıldı!");
-}
 
   async function handleNativePhoto(event, target) {
     const file = event.target.files[0];
@@ -672,10 +534,6 @@
       return;
     }
 
-    const helperEl = document.getElementById('localBookHelper');
-    helperEl.style.display = 'none';
-    document.getElementById('hlRawText').value = '';
-
     const isBatch = document.getElementById('batchMode').checked;
     if (!isBatch) {
       document.getElementById('bookFormCard').style.display = 'block';
@@ -702,12 +560,7 @@
     document.getElementById('fCategory').value = res.categories || '';
     document.getElementById('fCover').src = res.thumbnail || 'https://via.placeholder.com/60x90?text=Kitap';
 
-    if (!res.found) {
-      document.getElementById('hlGoogle').href = 'https://www.google.com/search?q=' + encodeURIComponent(isbn + ' kitap');
-      helperEl.style.display = 'block';
-    }
-
-    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Açık katalogda bulunamadı; Google'da aratıp metni yapıştırabilir veya elle girebilirsiniz.");
+    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Kayıt bulunamadı; el ile giriş yapabilirsiniz.");
   }
 
   async function saveNewBook() {
@@ -727,8 +580,6 @@
     if (res.success) {
       showToast("📚 Kitap kitaplığa eklendi!");
       document.getElementById('bookFormCard').style.display = 'none';
-      document.getElementById('localBookHelper').style.display = 'none';
-      document.getElementById('hlRawText').value = '';
       document.getElementById('manualIsbn').value = '';
       loadData();
     } else {
@@ -744,9 +595,6 @@
   async function fetchForExternal() {
     const isbn = String(document.getElementById('extIsbn').value || '').replace(/[^0-9X]/gi, '');
     if (isbn.length < 10) return showToast("⚠️ Geçerli bir ISBN girin.");
-    const helperEl = document.getElementById('extLocalHelper');
-    helperEl.style.display = 'none';
-    document.getElementById('extHlRawText').value = '';
 
     showToast("🔍 Kitap bilgisi getiriliyor: " + isbn);
     const res = await smartFetchIsbn(isbn);
@@ -757,9 +605,7 @@
       document.getElementById('extThumb').value = res.thumbnail || '';
       showToast("✅ Bilgiler dolduruldu (" + res.source + "): " + res.title);
     } else {
-      document.getElementById('extHlGoogle').href = 'https://www.google.com/search?q=' + encodeURIComponent(isbn + ' kitap');
-      helperEl.style.display = 'block';
-      showToast("⚠️ Kayıt bulunamadı; Google'da aratıp metni yapıştırabilir veya elle yazabilirsiniz.");
+      showToast("⚠️ Kayıt bulunamadı; bilgileri elle yazabilirsiniz.");
     }
   }
 
@@ -793,8 +639,6 @@
       document.getElementById('extPages').value = '';
       document.getElementById('extThumb').value = '';
       document.getElementById('extNotes').value = '';
-      document.getElementById('extHlRawText').value = '';
-      document.getElementById('extLocalHelper').style.display = 'none';
       document.getElementById('externalReadForm').style.display = 'none';
       loadData();
     }
