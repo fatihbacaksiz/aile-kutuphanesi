@@ -125,8 +125,8 @@
           <option value="Çocuk Kitapları">Çocuk Kitapları</option>
         </select>
 
-        <label style="display:block; margin-bottom:2px;">📂 Alt Kategori (Elle Yazabilirsiniz)</label>
-        <input type="text" id="fSubCategory" placeholder="Örn: Roman, Tarih, Bilim, Felsefe" style="margin-bottom:0;">
+        <label style="display:block; margin-bottom:2px;">📂 Alt Kategoriler (Birden fazlaysa virgül "," ile ayırın)</label>
+        <input type="text" id="fSubCategory" placeholder="Örn: Roman, Tarih, Felsefe" style="margin-bottom:0;">
       </div>
 
       <button type="button" class="btn btn-success" onclick="saveNewBook()">✅ Kütüphaneye Kaydet</button>
@@ -323,8 +323,8 @@
         <option value="Çocuk Kitapları">Çocuk Kitapları</option>
       </select>
 
-      <label style="display:block; margin-bottom:2px;">Alt Kategori (Elle Düzenleyebilirsiniz)</label>
-      <input type="text" id="mSubCategory" placeholder="Alt kategori yazın...">
+      <label style="display:block; margin-bottom:2px;">Alt Kategoriler (Virgül "," ile ayırın)</label>
+      <input type="text" id="mSubCategory" placeholder="Örn: Roman, Tarih...">
       <button type="button" class="btn btn-outline btn-sm" onclick="saveModalCategory()">💾 Kategoriyi Güncelle</button>
     </div>
 
@@ -426,38 +426,57 @@
     const mainCat = document.getElementById(mainId).value;
     const subInput = document.getElementById(subId);
     if (mainCat === 'Çocuk Kitapları') {
-      subInput.placeholder = 'Örn: Masal, Macera, Bilim, İlk Okuma';
+      subInput.placeholder = 'Örn: Masal, Macera, Bilim';
     } else {
       subInput.placeholder = 'Örn: Roman, Tarih, Bilim, Felsefe';
     }
   }
 
+  function parseSubCategories(rawSub) {
+    const raw = String(rawSub || '').trim();
+    if (!raw) return [];
+    const seen = new Set();
+    const list = [];
+    raw.split(',').forEach(part => {
+      const clean = part.replace(/\s+/g, ' ').trim();
+      if (!clean) return;
+      const key = trLower(clean);
+      if (!seen.has(key)) {
+        seen.add(key);
+        list.push(clean);
+      }
+    });
+    return list;
+  }
+
   function combineCategory(mainCat, subCat) {
     const cleanMain = (mainCat === 'Çocuk Kitapları') ? 'Çocuk Kitapları' : 'Yetişkin Kitapları';
-    const cleanSub = String(subCat || '').trim();
-    return cleanSub ? `${cleanMain} > ${cleanSub}` : cleanMain;
+    const subs = parseSubCategories(subCat);
+    return subs.length > 0 ? `${cleanMain} > ${subs.join(', ')}` : cleanMain;
   }
 
   function splitCategoryParts(rawCat) {
     const raw = String(rawCat || '').trim();
     if (!raw) {
-      return { main: 'Yetişkin Kitapları', sub: '' };
+      return { main: 'Yetişkin Kitapları', subs: [], subText: '' };
     }
     if (raw.includes('>')) {
       const parts = raw.split('>');
       const left = trLower(parts[0]);
       const main = left.includes('çocuk') ? 'Çocuk Kitapları' : 'Yetişkin Kitapları';
-      const sub = parts.slice(1).join('>').trim();
-      return { main, sub };
+      const subs = parseSubCategories(parts.slice(1).join('>'));
+      return { main, subs, subText: subs.join(', ') };
     }
     const lower = trLower(raw);
     if (lower === 'çocuk kitapları' || lower.includes('çocuk')) {
-      return { main: 'Çocuk Kitapları', sub: lower === 'çocuk kitapları' ? '' : raw };
+      const subs = lower === 'çocuk kitapları' ? [] : parseSubCategories(raw);
+      return { main: 'Çocuk Kitapları', subs, subText: subs.join(', ') };
     }
     if (lower === 'yetişkin kitapları') {
-      return { main: 'Yetişkin Kitapları', sub: '' };
+      return { main: 'Yetişkin Kitapları', subs: [], subText: '' };
     }
-    return { main: 'Yetişkin Kitapları', sub: raw };
+    const subs = parseSubCategories(raw);
+    return { main: 'Yetişkin Kitapları', subs, subText: subs.join(', ') };
   }
 
   function applyFetchedCategory(rawCategories) {
@@ -479,15 +498,18 @@
     const subSelect = document.getElementById('subCatFilter');
     const prevSub = subSelect.value;
 
-    const subSet = new Set();
+    const subMap = new Map();
     libraryBooks.forEach(b => {
       const parts = splitCategoryParts(b.categories || '');
       if (mainFilterVal === 'all' || parts.main === mainFilterVal) {
-        if (parts.sub) subSet.add(parts.sub);
+        parts.subs.forEach(s => {
+          const key = trLower(s);
+          if (!subMap.has(key)) subMap.set(key, s);
+        });
       }
     });
 
-    const sortedSubs = [...subSet].sort((a, b) => a.localeCompare(b, 'tr-TR'));
+    const sortedSubs = [...subMap.values()].sort((a, b) => a.localeCompare(b, 'tr-TR'));
     subSelect.innerHTML = '<option value="all">📂 Tüm Alt Kategoriler</option>' +
       sortedSubs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
 
@@ -1004,7 +1026,7 @@
       const matchFlt = currentFilter === 'all' || (currentFilter === 'loan' && b.status === 'Ödünç Verildi');
       const parts = splitCategoryParts(b.categories || '');
       const matchMain = mainCat === 'all' || parts.main === mainCat;
-      const matchSub = subCat === 'all' || parts.sub === subCat;
+      const matchSub = subCat === 'all' || parts.subs.some(s => trLower(s) === trLower(subCat));
       return matchText && matchFlt && matchMain && matchSub;
     });
 
@@ -1046,7 +1068,7 @@
     const catParts = splitCategoryParts(book.categories || '');
     document.getElementById('mMainCategory').value = catParts.main;
     updateSubCategoryPlaceholder('mMainCategory', 'mSubCategory');
-    document.getElementById('mSubCategory').value = catParts.sub;
+    document.getElementById('mSubCategory').value = catParts.subText;
 
     if (book.status === 'Ödünç Verildi') {
       document.getElementById('loanActiveBox').style.display = 'block';
