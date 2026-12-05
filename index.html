@@ -69,7 +69,7 @@
       <div class="toggle-row">
         <div>
           <div style="font-weight:700; font-size:14px;">⚡ Seri Tarama Modu</div>
-          <div style="font-size:12px; color:var(--muted);">Barkod okununca onay sormadan direkt kaydeder</div>
+          <div style="font-size:12px; color:var(--muted);">Barkod okununca onay sormadan direkt kaydeder (bulunamayan ISBN'leri de kaydeder)</div>
         </div>
         <input type="checkbox" id="batchMode" style="width:22px; height:22px; margin:0;">
       </div>
@@ -109,8 +109,8 @@
         </div>
       </div>
 
-      <label>Kitap Adı *</label>
-      <input type="text" id="fTitle" placeholder="Kitabın tam adını girin">
+      <label>Kitap Adı (Boş bırakılırsa ISBN ile eksik bilgi olarak kaydedilir)</label>
+      <input type="text" id="fTitle" placeholder="Kitabın tam adını girin veya boş bırakın">
       <label>Yazar</label>
       <input type="text" id="fAuthors" placeholder="Yazar adı ve soyadı">
       <div style="display:flex; gap:8px;">
@@ -127,6 +127,17 @@
 
         <label style="display:block; margin-bottom:2px;">📂 Alt Kategoriler (Birden fazlaysa virgül "," ile ayırın)</label>
         <input type="text" id="fSubCategory" placeholder="Örn: Roman, Tarih, Felsefe" style="margin-bottom:0;">
+      </div>
+
+      <div class="category-group-box" style="background:#eff6ff; border-color:#bfdbfe;">
+        <label style="display:block; margin-bottom:2px;">👤 Kitabı Okuyan (İsteğe Bağlı)</label>
+        <select id="fReader" style="margin-bottom:0;">
+          <option value="">-- Okuma kaydı ekleme (Sadece kütüphaneye ekle) --</option>
+          <option value="Fatih">Fatih</option>
+          <option value="Tuğba">Tuğba</option>
+          <option value="Alp Eren">Alp Eren</option>
+          <option value="Arden Bulut">Arden Bulut</option>
+        </select>
       </div>
 
       <button type="button" class="btn btn-success" onclick="saveNewBook()">✅ Kütüphaneye Kaydet</button>
@@ -302,7 +313,7 @@
   </div>
 </div>
 
-<!-- EV KİTAPLIĞI DETAY MODALI -->
+<!-- EV KİTAPLIĞI DETAY VE DÜZENLEME MODALI -->
 <div id="bookModal" class="modal">
   <div class="modal-content">
     <button type="button" class="close-btn" onclick="closeModal()">✕</button>
@@ -316,7 +327,36 @@
     </div>
 
     <div class="category-group-box">
-      <div style="font-weight:700; font-size:14px; margin-bottom:8px;">🏷️ Kategori Düzenle</div>
+      <div style="font-weight:700; font-size:14px; margin-bottom:8px;">✏️ Kitap Bilgilerini ve Kapağını Düzenle</div>
+
+      <label style="display:block; margin-bottom:2px;">ISBN Numarası</label>
+      <input type="text" id="mEditIsbn" placeholder="ISBN">
+
+      <label style="display:block; margin-bottom:2px;">Kitap Adı *</label>
+      <input type="text" id="mEditTitle" placeholder="Kitap adı">
+
+      <label style="display:block; margin-bottom:2px;">Yazar</label>
+      <input type="text" id="mEditAuthors" placeholder="Yazar adı ve soyadı">
+
+      <div style="display:flex; gap:8px;">
+        <div style="flex:1;"><label>Yayınevi</label><input type="text" id="mEditPublisher"></div>
+        <div style="width:105px;"><label>Sayfa Sayısı</label><input type="number" id="mEditPages"></div>
+      </div>
+
+      <div class="cover-manual-box" style="background:#ffffff;">
+        <label style="display:block; margin-bottom:4px;">🖼️ Kapak Görseli Değiştir (URL veya Fotoğraf)</label>
+        <input type="text" id="mCoverUrl" placeholder="Kapak görseli bağlantısı (https://...)" oninput="syncModalCoverFromUrl()" style="margin-bottom:8px; font-size:13px;">
+        <input type="file" id="mCoverFile" accept="image/*" capture="environment" style="display:none;" onchange="handleModalCoverFile(event)">
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn btn-outline btn-sm" style="flex:1;" onclick="document.getElementById('mCoverFile').click()">
+            📷 Kapak Seç / Çek
+          </button>
+          <button type="button" class="btn btn-outline btn-sm" style="border-color:#94a3b8; color:#475569;" onclick="clearModalCover()">
+            Kapağı Kaldır
+          </button>
+        </div>
+      </div>
+
       <label style="display:block; margin-bottom:2px;">Ana Kategori</label>
       <select id="mMainCategory" onchange="updateSubCategoryPlaceholder('mMainCategory', 'mSubCategory')">
         <option value="Yetişkin Kitapları">Yetişkin Kitapları</option>
@@ -325,7 +365,8 @@
 
       <label style="display:block; margin-bottom:2px;">Alt Kategoriler (Virgül "," ile ayırın)</label>
       <input type="text" id="mSubCategory" placeholder="Örn: Roman, Tarih...">
-      <button type="button" class="btn btn-outline btn-sm" onclick="saveModalCategory()">💾 Kategoriyi Güncelle</button>
+
+      <button type="button" class="btn btn-success" onclick="saveBookEdits()">💾 Değişiklikleri Kaydet</button>
     </div>
 
     <div style="background:#fffbeb; border:1px solid #fde68a; padding:12px; border-radius:10px; margin-bottom:16px;">
@@ -389,6 +430,7 @@
   let libraryBooks = [];
   let readingLogs = [];
   let currentBook = null;
+  let modalPendingCover = '';
   let currentFilter = 'all';
   let selectedReadReader = 'all';
 
@@ -557,6 +599,38 @@
     }
     setCoverTarget(target, '');
     showToast("Kapak temizlendi.");
+  }
+
+  function syncModalCoverFromUrl() {
+    const val = document.getElementById('mCoverUrl').value.trim();
+    modalPendingCover = val;
+    document.getElementById('mCover').src = val || '';
+  }
+
+  function clearModalCover() {
+    document.getElementById('mCoverFile').value = '';
+    document.getElementById('mCoverUrl').value = '';
+    modalPendingCover = '';
+    document.getElementById('mCover').src = '';
+    showToast("Kapak kaldırıldı; kaydettiğinizde güncellenecek.");
+  }
+
+  async function handleModalCoverFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    showToast("⏳ Yeni kapak fotoğrafı hazırlanıyor...");
+    try {
+      const img = await loadImageFromFile(file);
+      const canvas = buildProcessedCanvas(img, 1.0, 0, 320);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      modalPendingCover = dataUrl;
+      document.getElementById('mCoverUrl').value = '';
+      document.getElementById('mCover').src = dataUrl;
+      showToast("✅ Yeni kapak hazır; kaydettiğinizde uygulanacak.");
+    } catch (err) {
+      showToast("❌ Kapak görseli yüklenemedi: " + err.message);
+    }
+    event.target.value = '';
   }
 
   async function handleManualCoverFile(event, target) {
@@ -807,9 +881,44 @@
 
     const res = await smartFetchIsbn(isbn);
 
-    if (isBatch && res.found) {
-      const saveRes = await postToApi({ action: 'addBook', book: res });
-      showToast(saveRes.success ? "✅ Eklendi: " + res.title : saveRes.message);
+    if (isBatch) {
+      const batchBook = res.found
+        ? res
+        : {
+            isbn: isbn,
+            title: 'ISBN: ' + isbn + ' (Eksik Bilgi)',
+            authors: '',
+            publisher: '',
+            pageCount: '',
+            categories: combineCategory(document.getElementById('fMainCategory').value, ''),
+            thumbnail: ''
+          };
+      const saveRes = await postToApi({ action: 'addBook', book: batchBook });
+      if (saveRes.success) {
+        const selectedReader = document.getElementById('fReader').value;
+        if (selectedReader) {
+          const today = new Date().toISOString().split('T')[0];
+          await postToApi({
+            action: 'addLog',
+            log: {
+              isbn: batchBook.isbn,
+              title: batchBook.title,
+              authors: batchBook.authors || '',
+              pageCount: batchBook.pageCount || '',
+              thumbnail: batchBook.thumbnail || '',
+              reader: selectedReader,
+              startDate: '',
+              endDate: today,
+              rating: 5,
+              notes: '',
+              source: 'Kitaplıkta'
+            }
+          });
+        }
+        showToast(res.found ? "✅ Eklendi: " + res.title : "📌 Bulunamayan ISBN kaydedildi: " + isbn);
+      } else {
+        showToast(saveRes.message);
+      }
       loadData();
       return;
     }
@@ -823,23 +932,27 @@
     applyFetchedCategory(res.categories || '');
     setCoverTarget('library', res.thumbnail || '');
 
-    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Katalogda bulunamadı; bilgileri ve kapağı manuel girebilirsiniz.");
+    showToast(res.found ? "✅ Bulundu (" + res.source + "): " + res.title : "⚠️ Katalogda bulunamadı; ISBN kaydedilebilir veya bilgileri sonra tamamlayabilirsiniz.");
   }
 
   async function saveNewBook() {
     const isbn = document.getElementById('fIsbn').value.trim();
-    const title = document.getElementById('fTitle').value.trim();
-    if (!title) return showToast("Lütfen kitap adını girin.");
+    if (!isbn && !document.getElementById('fTitle').value.trim()) {
+      return showToast("Lütfen en az ISBN veya kitap adı girin.");
+    }
 
+    const rawTitle = document.getElementById('fTitle').value.trim();
+    const finalTitle = rawTitle || ('ISBN: ' + isbn + ' (Eksik Bilgi)');
     const manualUrl = document.getElementById('fCoverUrl').value.trim();
     const previewSrc = document.getElementById('fCover').getAttribute('src') || '';
     const finalCover = manualUrl || previewSrc;
     const mainCat = document.getElementById('fMainCategory').value;
     const subCat = document.getElementById('fSubCategory').value;
+    const selectedReader = document.getElementById('fReader').value;
 
     const book = {
       isbn: isbn,
-      title: title,
+      title: finalTitle,
       authors: document.getElementById('fAuthors').value.trim(),
       publisher: document.getElementById('fPublisher').value.trim(),
       pageCount: document.getElementById('fPages').value,
@@ -850,10 +963,30 @@
     showToast("💾 Kaydediliyor...");
     const res = await postToApi({ action: 'addBook', book: book });
     if (res.success) {
+      if (selectedReader) {
+        const today = new Date().toISOString().split('T')[0];
+        await postToApi({
+          action: 'addLog',
+          log: {
+            isbn: book.isbn,
+            title: book.title,
+            authors: book.authors || '',
+            pageCount: book.pageCount || '',
+            thumbnail: book.thumbnail || '',
+            reader: selectedReader,
+            startDate: '',
+            endDate: today,
+            rating: 5,
+            notes: '',
+            source: 'Kitaplıkta'
+          }
+        });
+      }
       showToast("📚 Kitap kitaplığa eklendi!");
       document.getElementById('bookFormCard').style.display = 'none';
       document.getElementById('manualIsbn').value = '';
       document.getElementById('fSubCategory').value = '';
+      document.getElementById('fReader').value = '';
       setCoverTarget('library', '');
       loadData();
     } else {
@@ -1022,7 +1155,7 @@
     const list = document.getElementById('bookList');
 
     const filtered = libraryBooks.filter(b => {
-      const matchText = trLower(b.title + ' ' + b.authors + ' ' + b.categories).includes(q);
+      const matchText = trLower(b.title + ' ' + b.authors + ' ' + b.categories + ' ' + b.isbn).includes(q);
       const matchFlt = currentFilter === 'all' || (currentFilter === 'loan' && b.status === 'Ödünç Verildi');
       const parts = splitCategoryParts(b.categories || '');
       const matchMain = mainCat === 'all' || parts.main === mainCat;
@@ -1060,10 +1193,20 @@
     const book = libraryBooks.find(b => b.isbn === isbn);
     if (!book) return;
     currentBook = book;
+    modalPendingCover = book.thumbnail || '';
+
     document.getElementById('mTitle').innerText = book.title || '';
     document.getElementById('mAuthor').innerText = book.authors || '';
     document.getElementById('mMeta').innerText = `${book.publisher || ''}${book.categories ? ' • ' + book.categories : ''}${book.pageCount ? ' • ' + book.pageCount + ' sayfa' : ''}`;
     document.getElementById('mCover').src = book.thumbnail || '';
+
+    document.getElementById('mEditIsbn').value = book.isbn || '';
+    document.getElementById('mEditTitle').value = book.title || '';
+    document.getElementById('mEditAuthors').value = book.authors || '';
+    document.getElementById('mEditPublisher').value = book.publisher || '';
+    document.getElementById('mEditPages').value = book.pageCount || '';
+    document.getElementById('mCoverUrl').value = (book.thumbnail || '').startsWith('data:') ? '' : (book.thumbnail || '');
+    document.getElementById('mCoverFile').value = '';
 
     const catParts = splitCategoryParts(book.categories || '');
     document.getElementById('mMainCategory').value = catParts.main;
@@ -1085,23 +1228,45 @@
     document.getElementById('bookModal').style.display = 'block';
   }
 
-  async function saveModalCategory() {
+  async function saveBookEdits() {
     if (!currentBook) return;
+    const originalIsbn = currentBook.isbn;
+    const newIsbn = document.getElementById('mEditIsbn').value.trim() || originalIsbn;
+    const rawTitle = document.getElementById('mEditTitle').value.trim();
+    const updatedTitle = rawTitle || ('ISBN: ' + newIsbn + ' (Eksik Bilgi)');
+    const updatedAuthors = document.getElementById('mEditAuthors').value.trim();
+    const updatedPublisher = document.getElementById('mEditPublisher').value.trim();
+    const updatedPages = document.getElementById('mEditPages').value;
     const mainCat = document.getElementById('mMainCategory').value;
     const subCat = document.getElementById('mSubCategory').value;
     const updatedCat = combineCategory(mainCat, subCat);
+    const manualUrl = document.getElementById('mCoverUrl').value.trim();
+    const finalCover = manualUrl || modalPendingCover || '';
 
-    showToast("💾 Kategori güncelleniyor...");
-    const res = await postToApi({ action: 'updateCategory', isbn: currentBook.isbn, categories: updatedCat });
+    const updatedBook = {
+      isbn: newIsbn,
+      title: updatedTitle,
+      authors: updatedAuthors,
+      publisher: updatedPublisher,
+      pageCount: updatedPages,
+      categories: updatedCat,
+      thumbnail: finalCover
+    };
+
+    showToast("💾 Değişiklikler kaydediliyor...");
+    const res = await postToApi({ action: 'updateBook', book: updatedBook, originalIsbn: originalIsbn });
     if (res.success) {
-      currentBook.categories = updatedCat;
-      document.getElementById('mMeta').innerText = `${currentBook.publisher || ''}${updatedCat ? ' • ' + updatedCat : ''}${currentBook.pageCount ? ' • ' + currentBook.pageCount + ' sayfa' : ''}`;
-      showToast("✅ Kategori güncellendi: " + updatedCat);
+      Object.assign(currentBook, updatedBook);
+      document.getElementById('mTitle').innerText = updatedTitle;
+      document.getElementById('mAuthor').innerText = updatedAuthors;
+      document.getElementById('mMeta').innerText = `${updatedPublisher}${updatedCat ? ' • ' + updatedCat : ''}${updatedPages ? ' • ' + updatedPages + ' sayfa' : ''}`;
+      document.getElementById('mCover').src = finalCover;
+      showToast("✅ Kitap bilgileri ve kapağı güncellendi!");
       populateSubCategoryFilter();
       renderBooks();
       loadData();
     } else {
-      showToast(res.message || "Kategori güncellenemedi.");
+      showToast(res.message || "Güncelleme yapılamadı.");
     }
   }
 
