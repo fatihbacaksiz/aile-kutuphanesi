@@ -227,6 +227,8 @@
           <div style="flex:1;"><label>Yazar</label><input type="text" id="extAuthors" placeholder="Yazar"></div>
           <div style="width:100px;"><label>Sayfa</label><input type="number" id="extPages" placeholder="0"></div>
         </div>
+        <label>📍 Fiziki Konum (Kitaplık / Raf / Dolap)</label>
+        <input type="text" id="extLocation" placeholder="Örn: Salon Kitaplık, Döner Kitaplık, Okul Çantası">
         <input type="hidden" id="extThumb" value="">
 
         <div style="display:flex; gap:8px;">
@@ -436,65 +438,45 @@
 </div>
 
 <!-- KÜTÜPHANE DIŞI OKUMA DÜZENLEME MODALI -->
-<div id="externalEditModal" class="modal">
+<div id="extLogModal" class="modal">
   <div class="modal-content">
-    <button type="button" class="close-btn" onclick="closeExternalModal()">✕</button>
+    <button type="button" class="close-btn" onclick="closeExtLogModal()">✕</button>
     <div style="display:flex; gap:12px; margin-bottom:12px;">
-      <img id="emCover" src="" class="book-cover" alt="Kapak">
+      <img id="extModalCover" src="" class="book-cover" alt="Kapak">
       <div>
-        <h3 id="emTitle" style="margin:0 0 4px 0;"></h3>
-        <div id="emAuthor" style="font-size:14px; color:var(--muted);"></div>
-        <div id="emMeta" style="font-size:12px; color:var(--muted); margin-top:4px;"></div>
+        <h3 id="extModalTitle" style="margin:0 0 4px 0;"></h3>
+        <div id="extModalMeta" style="font-size:13px; color:var(--muted);"></div>
+        <div id="extModalLocationBadge" style="margin-top:6px;"></div>
       </div>
     </div>
 
-    <div style="margin-bottom:14px;">
-      <button type="button" id="toggleEditExtBtn" class="btn btn-outline btn-sm" style="border-color:var(--purple); color:var(--purple);" onclick="toggleEditExternalSection()">
-        ✏️ Bilgileri ve Kapağı Düzenle
-      </button>
-    </div>
+    <div class="category-group-box">
+      <div style="font-weight:700; font-size:14px; margin-bottom:8px;">✏️ Okuma Kaydını ve Konumunu Düzenle</div>
 
-    <div id="editExternalSection" class="category-group-box" style="display:none;">
-      <div style="font-weight:700; font-size:14px; margin-bottom:8px;">✏️ Kütüphane Dışı Okuma Kaydını Düzenle</div>
-
-      <label style="display:block; margin-bottom:2px;">Okuyan Aile Üyesi *</label>
-      <select id="emReader">
+      <label style="display:block; margin-bottom:2px;">Okuyan Aile Üyesi</label>
+      <select id="extEditReader">
         <option value="Fatih">Fatih</option>
         <option value="Tuğba">Tuğba</option>
         <option value="Alp Eren">Alp Eren</option>
         <option value="Arden Bulut">Arden Bulut</option>
       </select>
 
-      <label style="display:block; margin-bottom:2px;">ISBN</label>
-      <input type="text" id="emIsbn" placeholder="İsteğe bağlı ISBN">
-
       <label style="display:block; margin-bottom:2px;">Kitap Adı *</label>
-      <input type="text" id="emTitleInput" placeholder="Kitap adı">
+      <input type="text" id="extEditTitle" placeholder="Kitap adı">
 
       <div style="display:flex; gap:8px;">
-        <div style="flex:1;"><label>Yazar</label><input type="text" id="emAuthors"></div>
-        <div style="width:100px;"><label>Sayfa</label><input type="number" id="emPages"></div>
+        <div style="flex:1;"><label>Yazar</label><input type="text" id="extEditAuthors"></div>
+        <div style="width:100px;"><label>Sayfa</label><input type="number" id="extEditPages"></div>
       </div>
 
-      <div class="cover-manual-box" style="background:#ffffff;">
-        <label style="display:block; margin-bottom:4px;">🖼️ Kapak Görseli Değiştir (URL veya Fotoğraf)</label>
-        <input type="text" id="emCoverUrl" placeholder="Kapak görseli bağlantısı (https://...)" oninput="syncExternalModalCoverFromUrl()" style="margin-bottom:8px; font-size:13px;">
-        <input type="file" id="emCoverFile" accept="image/*" capture="environment" style="display:none;" onchange="handleExternalModalCoverFile(event)">
-        <div style="display:flex; gap:8px;">
-          <button type="button" class="btn btn-outline btn-sm" style="flex:1; border-color:var(--purple); color:var(--purple);" onclick="document.getElementById('emCoverFile').click()">
-            📷 Kapak Seç / Çek
-          </button>
-          <button type="button" class="btn btn-outline btn-sm" style="border-color:#94a3b8; color:#475569;" onclick="clearExternalModalCover()">
-            Kapağı Kaldır
-          </button>
-        </div>
-      </div>
+      <label style="display:block; margin-bottom:2px;">📍 Fiziki Konum</label>
+      <input type="text" id="extEditLocation" placeholder="Örn: Salon Kitaplık, Döner Kitaplık">
 
       <div style="display:flex; gap:8px;">
-        <div style="flex:1;"><label>Okuma / Bitiş Tarihi *</label><input type="date" id="emEndDate"></div>
+        <div style="flex:1;"><label>Okuma / Bitiş Tarihi</label><input type="date" id="extEditEndDate"></div>
         <div style="width:130px;">
           <label>Puan</label>
-          <select id="emRating">
+          <select id="extEditRating">
             <option value="5">⭐⭐⭐⭐⭐ (5)</option>
             <option value="4">⭐⭐⭐⭐ (4)</option>
             <option value="3">⭐⭐⭐ (3)</option>
@@ -505,9 +487,9 @@
       </div>
 
       <label style="display:block; margin-bottom:2px;">Not / Özet / Alıntı</label>
-      <textarea id="emNotes" rows="3" placeholder="Kitapla ilgili notunuz..."></textarea>
+      <textarea id="extEditNotes" rows="2"></textarea>
 
-      <button type="button" class="btn btn-success" onclick="saveExternalLogEdits()">💾 Değişiklikleri Kaydet</button>
+      <button type="button" class="btn btn-success" onclick="saveExtLogEdits()">💾 Kaydet</button>
     </div>
   </div>
 </div>
@@ -528,7 +510,6 @@
   let currentBook = null;
   let currentExtLog = null;
   let modalPendingCover = '';
-  let extModalPendingCover = '';
   let currentFilter = 'all';
   let selectedReadReader = 'all';
 
@@ -573,16 +554,6 @@
     sec.style.display = willOpen ? 'block' : 'none';
     if (btn) {
       btn.innerText = willOpen ? '✖ Düzenlemeyi Kapat' : '✏️ Bilgileri Düzenle';
-    }
-  }
-
-  function toggleEditExternalSection(forceState) {
-    const sec = document.getElementById('editExternalSection');
-    const btn = document.getElementById('toggleEditExtBtn');
-    const willOpen = typeof forceState === 'boolean' ? forceState : (sec.style.display === 'none');
-    sec.style.display = willOpen ? 'block' : 'none';
-    if (btn) {
-      btn.innerText = willOpen ? '✖ Düzenlemeyi Kapat' : '✏️ Bilgileri ve Kapağı Düzenle';
     }
   }
 
@@ -748,38 +719,6 @@
       modalPendingCover = dataUrl;
       document.getElementById('mCoverUrl').value = '';
       document.getElementById('mCover').src = dataUrl;
-      showToast("✅ Yeni kapak hazır; kaydettiğinizde uygulanacak.");
-    } catch (err) {
-      showToast("❌ Kapak görseli yüklenemedi: " + err.message);
-    }
-    event.target.value = '';
-  }
-
-  function syncExternalModalCoverFromUrl() {
-    const val = document.getElementById('emCoverUrl').value.trim();
-    extModalPendingCover = val;
-    document.getElementById('emCover').src = val || '';
-  }
-
-  function clearExternalModalCover() {
-    document.getElementById('emCoverFile').value = '';
-    document.getElementById('emCoverUrl').value = '';
-    extModalPendingCover = '';
-    document.getElementById('emCover').src = '';
-    showToast("Kapak kaldırıldı; kaydettiğinizde güncellenecek.");
-  }
-
-  async function handleExternalModalCoverFile(event) {
-    const file = event.target.files[0];
-    if (!file) return;
-    showToast("⏳ Yeni kapak fotoğrafı hazırlanıyor...");
-    try {
-      const img = await loadImageFromFile(file);
-      const canvas = buildProcessedCanvas(img, 1.0, 0, 320);
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.72);
-      extModalPendingCover = dataUrl;
-      document.getElementById('emCoverUrl').value = '';
-      document.getElementById('emCover').src = dataUrl;
       showToast("✅ Yeni kapak hazır; kaydettiğinizde uygulanacak.");
     } catch (err) {
       showToast("❌ Kapak görseli yüklenemedi: " + err.message);
@@ -1068,7 +1007,8 @@
               endDate: today,
               rating: 5,
               notes: '',
-              source: 'Kitaplıkta'
+              source: 'Kitaplıkta',
+              location: batchBook.location || ''
             }
           });
         }
@@ -1138,7 +1078,8 @@
             endDate: today,
             rating: 5,
             notes: '',
-            source: 'Kitaplıkta'
+            source: 'Kitaplıkta',
+            location: book.location || ''
           }
         });
       }
@@ -1187,6 +1128,7 @@
     const manualUrl = document.getElementById('extCoverUrl').value.trim();
     const hiddenThumb = document.getElementById('extThumb').value.trim();
     const finalCover = manualUrl || hiddenThumb;
+    const extLocation = document.getElementById('extLocation').value.trim();
 
     const log = {
       isbn: rawIsbn || ('DIS-' + Date.now()),
@@ -1199,7 +1141,8 @@
       endDate: endDate,
       rating: document.getElementById('extRating').value,
       notes: document.getElementById('extNotes').value.trim(),
-      source: 'Kütüphane Dışı'
+      source: 'Kütüphane Dışı',
+      location: extLocation
     };
 
     showToast("💾 Okunanlara kaydediliyor...");
@@ -1210,85 +1153,11 @@
       document.getElementById('extTitle').value = '';
       document.getElementById('extAuthors').value = '';
       document.getElementById('extPages').value = '';
+      document.getElementById('extLocation').value = '';
       document.getElementById('extNotes').value = '';
       setCoverTarget('external', '');
       document.getElementById('externalReadForm').style.display = 'none';
       loadData();
-    }
-  }
-
-  function openExternalEditModal(logId) {
-    const log = readingLogs.find(l => String(l.id) === String(logId));
-    if (!log) return;
-    currentExtLog = log;
-    extModalPendingCover = log.thumbnail || '';
-
-    document.getElementById('emTitle').innerText = log.title || '';
-    document.getElementById('emAuthor').innerText = `${log.authors || 'Yazar belirtilmemiş'}${log.pageCount ? ' • ' + log.pageCount + ' sf.' : ''}`;
-    document.getElementById('emMeta').innerText = `👤 ${log.reader || ''} • 📅 ${log.endDate || log.startDate || ''}`;
-    document.getElementById('emCover').src = log.thumbnail || '';
-
-    document.getElementById('emReader').value = log.reader || 'Fatih';
-    document.getElementById('emIsbn').value = (log.isbn || '').startsWith('DIS-') ? '' : (log.isbn || '');
-    document.getElementById('emTitleInput').value = log.title || '';
-    document.getElementById('emAuthors').value = log.authors || '';
-    document.getElementById('emPages').value = log.pageCount || '';
-    document.getElementById('emCoverUrl').value = (log.thumbnail || '').startsWith('data:') ? '' : (log.thumbnail || '');
-    document.getElementById('emCoverFile').value = '';
-    document.getElementById('emEndDate').value = log.endDate || log.startDate || '';
-    document.getElementById('emRating').value = String(log.rating || 5);
-    document.getElementById('emNotes').value = log.notes || '';
-
-    toggleEditExternalSection(false);
-    document.getElementById('externalEditModal').style.display = 'block';
-  }
-
-  function closeExternalModal() {
-    document.getElementById('externalEditModal').style.display = 'none';
-  }
-
-  async function saveExternalLogEdits() {
-    if (!currentExtLog) return;
-    const title = document.getElementById('emTitleInput').value.trim();
-    if (!title) return showToast("Lütfen kitap adını girin.");
-    const endDate = document.getElementById('emEndDate').value;
-    if (!endDate) return showToast("Lütfen okuma/bitiş tarihini seçin.");
-
-    const manualUrl = document.getElementById('emCoverUrl').value.trim();
-    const finalCover = manualUrl || extModalPendingCover || '';
-    const enteredIsbn = document.getElementById('emIsbn').value.trim();
-    const finalIsbn = enteredIsbn || currentExtLog.isbn || ('DIS-' + Date.now());
-
-    const updatedLog = {
-      id: currentExtLog.id,
-      isbn: finalIsbn,
-      title: title,
-      authors: document.getElementById('emAuthors').value.trim(),
-      pageCount: document.getElementById('emPages').value,
-      thumbnail: finalCover,
-      reader: document.getElementById('emReader').value,
-      startDate: currentExtLog.startDate || '',
-      endDate: endDate,
-      rating: document.getElementById('emRating').value,
-      notes: document.getElementById('emNotes').value.trim(),
-      source: 'Kütüphane Dışı'
-    };
-
-    showToast("💾 Okuma kaydı güncelleniyor...");
-    const res = await postToApi({ action: 'updateLog', log: updatedLog });
-    if (res.success) {
-      Object.assign(currentExtLog, updatedLog);
-      document.getElementById('emTitle').innerText = updatedLog.title;
-      document.getElementById('emAuthor').innerText = `${updatedLog.authors || 'Yazar belirtilmemiş'}${updatedLog.pageCount ? ' • ' + updatedLog.pageCount + ' sf.' : ''}`;
-      document.getElementById('emMeta').innerText = `👤 ${updatedLog.reader} • 📅 ${updatedLog.endDate}`;
-      document.getElementById('emCover').src = finalCover;
-      toggleEditExternalSection(false);
-      showToast("✅ Kütüphane dışı okuma kaydı güncellendi!");
-      renderReadList();
-      renderStats();
-      loadData();
-    } else {
-      showToast(res.message || "Okuma kaydı güncellenemedi.");
     }
   }
 
@@ -1352,17 +1221,21 @@
       const thumb = l.thumbnail || (bk ? bk.thumbnail : '') || '';
       const author = l.authors || (bk ? bk.authors : '') || 'Yazar belirtilmemiş';
       const pages = l.pageCount || (bk ? bk.pageCount : '');
+      const loc = l.location || (bk ? bk.location : '') || '';
       const isExt = (l.source === 'Kütüphane Dışı') || !bk;
       const badge = isExt
         ? '<span class="badge badge-ext">🟣 Kütüphane Dışı</span>'
         : '<span class="badge badge-ok">🟢 Ev Kitaplığı</span>';
-      const dateStr = l.endDate || l.startDate || 'Tarih yok';
-      const editBtn = isExt
-        ? `<button type="button" class="btn btn-outline btn-sm" style="margin-top:8px; border-color:var(--purple); color:var(--purple);" onclick="event.stopPropagation(); openExternalEditModal('${escapeHtml(l.id)}')">✏️ Düzenle</button>`
+      const locBadge = loc
+        ? `<span class="badge badge-loc" style="margin-left:4px;">📍 ${escapeHtml(loc)}</span>`
         : '';
+      const dateStr = l.endDate || l.startDate || 'Tarih yok';
+      const clickHandler = bk
+        ? `onclick="openBookModalByIsbn('${escapeHtml(bk.isbn)}')"`
+        : `onclick="openExtLogModalById('${escapeHtml(l.id)}')"`;
 
       return `
-        <div class="card book-item" ${!isExt && bk ? `onclick="openBookModalByIsbn('${escapeHtml(bk.isbn)}')"` : `onclick="openExternalEditModal('${escapeHtml(l.id)}')"`}>
+        <div class="card book-item" ${clickHandler}>
           ${thumb ? `<img src="${escapeHtml(thumb)}" class="book-cover" alt="Kapak">` : `<div class="book-cover"></div>`}
           <div class="book-info">
             <div class="book-title">${escapeHtml(l.title)}</div>
@@ -1370,14 +1243,74 @@
             <div style="margin-bottom:5px;">
               <span class="badge" style="background:#eff6ff; color:var(--primary);">👤 ${escapeHtml(l.reader)}</span>
               <span style="font-size:11px; color:var(--muted); margin-left:4px;">📅 ${escapeHtml(dateStr)}</span>
-              ${badge}
+              ${badge}${locBadge}
             </div>
             <div style="font-size:12px;">${'⭐'.repeat(Number(l.rating) || 5)} ${l.notes ? `<span style="color:var(--muted);">— ${escapeHtml(l.notes)}</span>` : ''}</div>
-            ${editBtn}
           </div>
         </div>
       `;
     }).join('');
+  }
+
+  function openExtLogModalById(logId) {
+    const log = readingLogs.find(item => String(item.id) === String(logId));
+    if (!log) return;
+    currentExtLog = log;
+
+    document.getElementById('extModalCover').src = log.thumbnail || '';
+    document.getElementById('extModalTitle').innerText = log.title || '';
+    document.getElementById('extModalMeta').innerText = `${log.authors || 'Yazar belirtilmemiş'}${log.pageCount ? ' • ' + log.pageCount + ' sf.' : ''}`;
+    document.getElementById('extModalLocationBadge').innerHTML = log.location
+      ? `<span class="badge badge-loc">📍 Konum: ${escapeHtml(log.location)}</span>`
+      : `<span style="font-size:11px; color:var(--muted);">📍 Konum belirtilmemiş</span>`;
+
+    document.getElementById('extEditReader').value = log.reader || 'Fatih';
+    document.getElementById('extEditTitle').value = log.title || '';
+    document.getElementById('extEditAuthors').value = log.authors || '';
+    document.getElementById('extEditPages').value = log.pageCount || '';
+    document.getElementById('extEditLocation').value = log.location || '';
+    document.getElementById('extEditEndDate').value = log.endDate || '';
+    document.getElementById('extEditRating').value = String(log.rating || 5);
+    document.getElementById('extEditNotes').value = log.notes || '';
+
+    document.getElementById('extLogModal').style.display = 'block';
+  }
+
+  function closeExtLogModal() {
+    document.getElementById('extLogModal').style.display = 'none';
+  }
+
+  async function saveExtLogEdits() {
+    if (!currentExtLog) return;
+    const updatedTitle = document.getElementById('extEditTitle').value.trim();
+    if (!updatedTitle) return showToast("Lütfen kitap adını girin.");
+
+    const updatedLog = {
+      id: currentExtLog.id,
+      isbn: currentExtLog.isbn,
+      title: updatedTitle,
+      reader: document.getElementById('extEditReader').value,
+      endDate: document.getElementById('extEditEndDate').value,
+      rating: document.getElementById('extEditRating').value,
+      notes: document.getElementById('extEditNotes').value.trim(),
+      authors: document.getElementById('extEditAuthors').value.trim(),
+      pageCount: document.getElementById('extEditPages').value,
+      thumbnail: currentExtLog.thumbnail || '',
+      location: document.getElementById('extEditLocation').value.trim()
+    };
+
+    showToast("💾 Okuma kaydı güncelleniyor...");
+    const res = await postToApi({ action: 'updateLog', log: updatedLog });
+    if (res.success) {
+      Object.assign(currentExtLog, updatedLog);
+      closeExtLogModal();
+      showToast("✅ Okuma kaydı ve konumu güncellendi!");
+      renderReadList();
+      renderStats();
+      loadData();
+    } else {
+      showToast(res.message || "Güncellenemedi.");
+    }
   }
 
   function setFilter(flt) {
@@ -1557,7 +1490,8 @@
       endDate: document.getElementById('modalLogEnd').value,
       rating: document.getElementById('modalLogRating').value,
       notes: document.getElementById('modalLogNotes').value.trim(),
-      source: 'Kitaplıkta'
+      source: 'Kitaplıkta',
+      location: currentBook.location || ''
     };
     await postToApi({ action: 'addLog', log: log });
     showToast("✍️ Okuma kaydı ve yorum eklendi!");
