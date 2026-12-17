@@ -55,6 +55,9 @@
     .category-group-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .filter-cat-row { display: flex; gap: 8px; margin-top: 8px; }
     .filter-cat-row select { margin: 0; flex: 1; font-size: 13px; padding: 8px 10px; }
+    .subtab-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .subtab-btn { flex: 1; padding: 10px; border-radius: 10px; font-size: 13px; font-weight: 700; border: 1.5px solid var(--border); background: #fff; color: var(--muted); cursor: pointer; }
+    .subtab-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #1e293b; color: white; padding: 10px 18px; border-radius: 20px; font-size: 14px; z-index: 1100; display: none; box-shadow: 0 4px 12px rgba(0,0,0,0.2); text-align: center; max-width: 90%; }
   </style>
 </head>
@@ -175,106 +178,141 @@
     <div id="bookList">Yükleniyor...</div>
   </div>
 
-  <!-- SEKME 3: OKUNAN KİTAPLAR -->
+  <!-- SEKME 3: OKUNAN KİTAPLAR & OKUNMAYI BEKLEYENLER -->
   <div id="tab-read" class="tab-content">
-    <div class="card" style="padding:12px;">
-      <button type="button" class="btn btn-purple" onclick="toggleExternalForm()">
-        ➕ Kütüphanede Olmayan Okuduğum Kitabı Ekle
-      </button>
+    <div class="subtab-row">
+      <button type="button" id="subtab-read-btn" class="subtab-btn active" onclick="switchReadSubTab('read')">📖 Okunanlar</button>
+      <button type="button" id="subtab-unread-btn" class="subtab-btn" onclick="switchReadSubTab('unread')">⏳ Okunmayı Bekleyenler</button>
+    </div>
 
-      <div id="externalReadForm" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
-        <label>Okuyan Aile Üyesi *</label>
-        <select id="extReader">
-          <option value="Fatih">Fatih</option>
-          <option value="Tuğba">Tuğba</option>
-          <option value="Alp Eren">Alp Eren</option>
-          <option value="Arden Bulut">Arden Bulut</option>
-        </select>
-
-        <input type="file" id="extCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event, 'external')">
-        <button type="button" class="btn btn-outline" style="margin-bottom:12px; border-color:var(--purple); color:var(--purple);" onclick="document.getElementById('extCamInput').click()">
-          📸 Barkod Fotoğrafı Çekerek Bilgileri Getir
+    <!-- ALT GÖRÜNÜM 1: OKUNANLAR -->
+    <div id="read-view-section">
+      <div class="card" style="padding:12px;">
+        <button type="button" class="btn btn-purple" onclick="toggleExternalForm()">
+          ➕ Kütüphanede Olmayan Okuduğum Kitabı Ekle
         </button>
 
-        <label>ISBN (Varsa elle yazıp Getir'e basabilirsiniz)</label>
-        <div style="display:flex; gap:8px; margin-bottom:8px;">
-          <input type="text" id="extIsbn" inputmode="numeric" placeholder="İsteğe bağlı ISBN..." style="margin:0;">
-          <button type="button" class="btn btn-primary btn-sm" onclick="fetchForExternal()">Getir</button>
-        </div>
+        <div id="externalReadForm" style="display:none; margin-top:14px; border-top:1px solid var(--border); padding-top:14px;">
+          <label>Okuyan Aile Üyesi *</label>
+          <select id="extReader">
+            <option value="Fatih">Fatih</option>
+            <option value="Tuğba">Tuğba</option>
+            <option value="Alp Eren">Alp Eren</option>
+            <option value="Arden Bulut">Arden Bulut</option>
+          </select>
 
-        <div class="cover-manual-box">
-          <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
-            <img id="extCoverPreview" src="" class="book-cover" alt="Kapak Önizleme" style="width:44px; height:64px;">
-            <div style="flex:1;">
-              <label style="display:block; margin-bottom:2px;">🖼️ Kapak Görseli (URL veya Fotoğraf)</label>
-              <input type="text" id="extCoverUrl" placeholder="Kapak URL (https://...)" oninput="syncCoverFromUrl('external')" style="margin:0; font-size:13px;">
+          <input type="file" id="extCamInput" accept="image/*" capture="environment" style="display:none;" onchange="handleNativePhoto(event, 'external')">
+          <button type="button" class="btn btn-outline" style="margin-bottom:12px; border-color:var(--purple); color:var(--purple);" onclick="document.getElementById('extCamInput').click()">
+            📸 Barkod Fotoğrafı Çekerek Bilgileri Getir
+          </button>
+
+          <label>ISBN (Varsa elle yazıp Getir'e basabilirsiniz)</label>
+          <div style="display:flex; gap:8px; margin-bottom:8px;">
+            <input type="text" id="extIsbn" inputmode="numeric" placeholder="İsteğe bağlı ISBN..." style="margin:0;">
+            <button type="button" class="btn btn-primary btn-sm" onclick="fetchForExternal()">Getir</button>
+          </div>
+
+          <div class="cover-manual-box">
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
+              <img id="extCoverPreview" src="" class="book-cover" alt="Kapak Önizleme" style="width:44px; height:64px;">
+              <div style="flex:1;">
+                <label style="display:block; margin-bottom:2px;">🖼️ Kapak Görseli (URL veya Fotoğraf)</label>
+                <input type="text" id="extCoverUrl" placeholder="Kapak URL (https://...)" oninput="syncCoverFromUrl('external')" style="margin:0; font-size:13px;">
+              </div>
+            </div>
+            <input type="file" id="extCoverFile" accept="image/*" capture="environment" style="display:none;" onchange="handleManualCoverFile(event, 'external')">
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn btn-outline btn-sm" style="flex:1; border-color:var(--purple); color:var(--purple);" onclick="document.getElementById('extCoverFile').click()">
+                📷 Kapak Fotoğrafı Seç / Çek
+              </button>
+              <button type="button" class="btn btn-outline btn-sm" style="border-color:#94a3b8; color:#475569;" onclick="clearManualCover('external')">
+                Temizle
+              </button>
             </div>
           </div>
-          <input type="file" id="extCoverFile" accept="image/*" capture="environment" style="display:none;" onchange="handleManualCoverFile(event, 'external')">
+
+          <label>Kitap Adı *</label>
+          <input type="text" id="extTitle" placeholder="Okuduğunuz kitabın adı">
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn btn-outline btn-sm" style="flex:1; border-color:var(--purple); color:var(--purple);" onclick="document.getElementById('extCoverFile').click()">
-              📷 Kapak Fotoğrafı Seç / Çek
-            </button>
-            <button type="button" class="btn btn-outline btn-sm" style="border-color:#94a3b8; color:#475569;" onclick="clearManualCover('external')">
-              Temizle
-            </button>
+            <div style="flex:1;"><label>Yazar</label><input type="text" id="extAuthors" placeholder="Yazar"></div>
+            <div style="width:100px;"><label>Sayfa</label><input type="number" id="extPages" placeholder="0"></div>
           </div>
-        </div>
+          <label>📍 Fiziki Konum (Kitaplık / Raf / Dolap)</label>
+          <input type="text" id="extLocation" placeholder="Örn: Salon Kitaplık, Döner Kitaplık, Okul Çantası">
+          <input type="hidden" id="extThumb" value="">
 
-        <label>Kitap Adı *</label>
-        <input type="text" id="extTitle" placeholder="Okuduğunuz kitabın adı">
-        <div style="display:flex; gap:8px;">
-          <div style="flex:1;"><label>Yazar</label><input type="text" id="extAuthors" placeholder="Yazar"></div>
-          <div style="width:100px;"><label>Sayfa</label><input type="number" id="extPages" placeholder="0"></div>
-        </div>
-        <label>📍 Fiziki Konum (Kitaplık / Raf / Dolap)</label>
-        <input type="text" id="extLocation" placeholder="Örn: Salon Kitaplık, Döner Kitaplık, Okul Çantası">
-        <input type="hidden" id="extThumb" value="">
-
-        <div style="display:flex; gap:8px;">
-          <div style="flex:1;"><label>Okuma / Bitiş Tarihi *</label><input type="date" id="extEndDate"></div>
-          <div style="width:130px;">
-            <label>Puan</label>
-            <select id="extRating">
-              <option value="5">⭐⭐⭐⭐⭐ (5)</option>
-              <option value="4">⭐⭐⭐⭐ (4)</option>
-              <option value="3">⭐⭐⭐ (3)</option>
-              <option value="2">⭐⭐ (2)</option>
-              <option value="1">⭐ (1)</option>
-            </select>
+          <div style="display:flex; gap:8px;">
+            <div style="flex:1;"><label>Okuma / Bitiş Tarihi *</label><input type="date" id="extEndDate"></div>
+            <div style="width:130px;">
+              <label>Puan</label>
+              <select id="extRating">
+                <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+                <option value="4">⭐⭐⭐⭐ (4)</option>
+                <option value="3">⭐⭐⭐ (3)</option>
+                <option value="2">⭐⭐ (2)</option>
+                <option value="1">⭐ (1)</option>
+              </select>
+            </div>
           </div>
-        </div>
 
-        <label>Not / Özet / Alıntı</label>
-        <textarea id="extNotes" rows="2" placeholder="Kitapla ilgili notunuz..."></textarea>
-        <button type="button" class="btn btn-success" onclick="saveExternalRead()">💾 Okunanlara Kaydet</button>
+          <label>Not / Özet / Alıntı</label>
+          <textarea id="extNotes" rows="2" placeholder="Kitapla ilgili notunuz..."></textarea>
+          <button type="button" class="btn btn-success" onclick="saveExternalRead()">💾 Okunanlara Kaydet</button>
+        </div>
       </div>
+
+      <div class="card" style="padding:12px;">
+        <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">👤 OKUYAN KİŞİ</div>
+        <div class="chip-row" id="readerChips">
+          <button type="button" class="chip active" onclick="setReadReader('all', this)">Tümü</button>
+          <button type="button" class="chip" onclick="setReadReader('Fatih', this)">Fatih</button>
+          <button type="button" class="chip" onclick="setReadReader('Tuğba', this)">Tuğba</button>
+          <button type="button" class="chip" onclick="setReadReader('Alp Eren', this)">Alp Eren</button>
+          <button type="button" class="chip" onclick="setReadReader('Arden Bulut', this)">Arden Bulut</button>
+        </div>
+
+        <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">
+          <select id="yearFilter" onchange="renderReadList()" style="margin:0; flex:1;">
+            <option value="all">📅 Tüm Yıllar</option>
+          </select>
+          <select id="sourceFilter" onchange="renderReadList()" style="margin:0; flex:1;">
+            <option value="all">📚 Tüm Kaynaklar</option>
+            <option value="Kütüphane Dışı">🟣 Kütüphane Dışı</option>
+            <option value="Kitaplıkta">🟢 Ev Kütüphanesi</option>
+          </select>
+        </div>
+        <div id="readSummaryBar" style="margin-top:10px; font-size:13px; font-weight:700; color:var(--primary); text-align:center;"></div>
+      </div>
+
+      <div id="readBooksList"></div>
     </div>
 
-    <div class="card" style="padding:12px;">
-      <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">👤 OKUYAN KİŞİ</div>
-      <div class="chip-row" id="readerChips">
-        <button type="button" class="chip active" onclick="setReadReader('all', this)">Tümü</button>
-        <button type="button" class="chip" onclick="setReadReader('Fatih', this)">Fatih</button>
-        <button type="button" class="chip" onclick="setReadReader('Tuğba', this)">Tuğba</button>
-        <button type="button" class="chip" onclick="setReadReader('Alp Eren', this)">Alp Eren</button>
-        <button type="button" class="chip" onclick="setReadReader('Arden Bulut', this)">Arden Bulut</button>
+    <!-- ALT GÖRÜNÜM 2: OKUNMAYI BEKLEYENLER -->
+    <div id="unread-view-section" style="display:none;">
+      <div class="card" style="padding:12px;">
+        <h3 style="margin:0 0 8px 0; font-size:16px;">⏳ Okunmayı Bekleyenler</h3>
+        <div style="font-size:12px; font-weight:700; color:var(--muted); margin-bottom:6px;">👤 KİMİN HENÜZ OKUMADIKLARI?</div>
+        <div class="chip-row" id="unreadReaderChips">
+          <button type="button" class="chip active" onclick="setUnreadReader('all', this)">Tümü (Hiç Okunmayan)</button>
+          <button type="button" class="chip" onclick="setUnreadReader('Fatih', this)">Fatih</button>
+          <button type="button" class="chip" onclick="setUnreadReader('Tuğba', this)">Tuğba</button>
+          <button type="button" class="chip" onclick="setUnreadReader('Alp Eren', this)">Alp Eren</button>
+          <button type="button" class="chip" onclick="setUnreadReader('Arden Bulut', this)">Arden Bulut</button>
+        </div>
+
+        <div style="margin-top:6px;">
+          <label style="display:block; margin-bottom:2px;">🏷️ Kategori Filtresi</label>
+          <select id="unreadMainCatFilter" onchange="renderUnreadList()" style="margin-bottom:0;">
+            <option value="all">Tüm Ana Kategoriler</option>
+            <option value="Yetişkin Kitapları">Yetişkin Kitapları</option>
+            <option value="Çocuk Kitapları">Çocuk Kitapları</option>
+          </select>
+        </div>
+        <div id="unreadSummaryBar" style="margin-top:10px; font-size:13px; font-weight:700; color:var(--primary); text-align:center;"></div>
       </div>
 
-      <div style="display:flex; gap:8px; align-items:center; margin-top:6px;">
-        <select id="yearFilter" onchange="renderReadList()" style="margin:0; flex:1;">
-          <option value="all">📅 Tüm Yıllar</option>
-        </select>
-        <select id="sourceFilter" onchange="renderReadList()" style="margin:0; flex:1;">
-          <option value="all">📚 Tüm Kaynaklar</option>
-          <option value="Kütüphane Dışı">🟣 Kütüphane Dışı</option>
-          <option value="Kitaplıkta">🟢 Ev Kütüphanesi</option>
-        </select>
-      </div>
-      <div id="readSummaryBar" style="margin-top:10px; font-size:13px; font-weight:700; color:var(--primary); text-align:center;"></div>
+      <div id="unreadBooksList"></div>
     </div>
-
-    <div id="readBooksList"></div>
   </div>
 
   <!-- SEKME 4: ÖDÜNÇ -->
@@ -512,6 +550,7 @@
   let modalPendingCover = '';
   let currentFilter = 'all';
   let selectedReadReader = 'all';
+  let selectedUnreadReader = 'all';
 
   window.addEventListener('DOMContentLoaded', () => {
     const today = new Date();
@@ -545,6 +584,84 @@
 
   function syncLocationToForm() {
     document.getElementById('fLocation').value = document.getElementById('quickLocation').value;
+  }
+
+  function switchReadSubTab(mode) {
+    const isRead = mode === 'read';
+    document.getElementById('read-view-section').style.display = isRead ? 'block' : 'none';
+    document.getElementById('unread-view-section').style.display = isRead ? 'none' : 'block';
+    document.getElementById('subtab-read-btn').classList.toggle('active', isRead);
+    document.getElementById('subtab-unread-btn').classList.toggle('active', !isRead);
+    if (isRead) {
+      populateYearFilters();
+      renderReadList();
+    } else {
+      renderUnreadList();
+    }
+  }
+
+  function setUnreadReader(reader, el) {
+    selectedUnreadReader = reader;
+    document.querySelectorAll('#unreadReaderChips .chip').forEach(c => c.classList.remove('active'));
+    if (el) el.classList.add('active');
+    renderUnreadList();
+  }
+
+  function renderUnreadList() {
+    const mainCat = document.getElementById('unreadMainCatFilter').value;
+    const list = document.getElementById('unreadBooksList');
+
+    const filtered = libraryBooks.filter(b => {
+      const parts = splitCategoryParts(b.categories || '');
+      const matchMain = mainCat === 'all' || parts.main === mainCat;
+      if (!matchMain) return false;
+
+      if (selectedUnreadReader === 'all') {
+        const anyRead = readingLogs.some(l => String(l.isbn) === String(b.isbn));
+        return !anyRead;
+      } else {
+        const readerRead = readingLogs.some(l => String(l.isbn) === String(b.isbn) && l.reader === selectedUnreadReader);
+        return !readerRead;
+      }
+    });
+
+    let totalPages = 0;
+    filtered.forEach(b => {
+      totalPages += Number(b.pageCount || 0);
+    });
+
+    const label = selectedUnreadReader === 'all' ? 'Hiç okunmayan' : `${selectedUnreadReader} henüz okumadığı`;
+    document.getElementById('unreadSummaryBar').innerText =
+      `${label}: ${filtered.length} kitap • ${totalPages.toLocaleString('tr-TR')} sayfa`;
+
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="card" style="text-align:center; color:var(--muted);">Bu filtreye uygun okunmayı bekleyen kitap bulunamadı.</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(b => {
+      const bookLogs = readingLogs.filter(l => String(l.isbn) === String(b.isbn));
+      const otherReaders = [...new Set(bookLogs.map(l => l.reader).filter(Boolean))].join(', ');
+      const thumb = b.thumbnail || '';
+      const locBadge = b.location
+        ? `<span class="badge badge-loc" style="margin-left:4px;">📍 ${escapeHtml(b.location)}</span>`
+        : '';
+      const statusBadge = b.status === 'Ödünç Verildi'
+        ? `<span class="badge badge-loan">🤝 Ödünç: ${escapeHtml(b.borrower)}</span>`
+        : `<span class="badge badge-ok">Kitaplıkta</span>`;
+
+      return `
+        <div class="card book-item" onclick="openBookModalByIsbn('${escapeHtml(b.isbn)}')">
+          ${thumb ? `<img src="${escapeHtml(thumb)}" class="book-cover" alt="Kapak">` : `<div class="book-cover"></div>`}
+          <div class="book-info">
+            <div class="book-title">${escapeHtml(b.title)}</div>
+            <div class="book-author">${escapeHtml(b.authors || 'Yazar belirtilmemiş')}${b.categories ? ` • ${escapeHtml(b.categories)}` : ''}${b.pageCount ? ` • ${b.pageCount} sf.` : ''}</div>
+            <div>${statusBadge}${locBadge}</div>
+            ${otherReaders ? `<div style="font-size:11px; color:var(--muted); margin-top:4px;">✔ Okuyanlar: ${escapeHtml(otherReaders)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   function toggleEditBookSection(forceState) {
@@ -748,7 +865,7 @@
     document.getElementById('tab-' + tab).classList.add('active');
     if (el) el.classList.add('active');
     if (tab === 'library') { populateSubCategoryFilter(); renderBooks(); }
-    if (tab === 'read') { populateYearFilters(); renderReadList(); }
+    if (tab === 'read') { populateYearFilters(); renderReadList(); renderUnreadList(); }
     if (tab === 'loans') renderLoans();
     if (tab === 'stats') { populateYearFilters(); renderStats(); }
   }
@@ -763,6 +880,7 @@
       renderBooks();
       populateYearFilters();
       renderReadList();
+      renderUnreadList();
       renderLoans();
       renderStats();
     } catch (err) {
@@ -1451,6 +1569,7 @@
       showToast("✅ Kitap bilgileri, konumu ve kapağı güncellendi!");
       populateSubCategoryFilter();
       renderBooks();
+      renderUnreadList();
       loadData();
     } else {
       showToast(res.message || "Güncelleme yapılamadı.");
@@ -1498,6 +1617,7 @@
     document.getElementById('modalLogNotes').value = '';
     readingLogs.unshift(log);
     renderModalLogs(currentBook.isbn);
+    renderUnreadList();
     loadData();
   }
 
