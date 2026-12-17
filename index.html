@@ -51,6 +51,9 @@
     .chip-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; }
     .chip { border: 1px solid var(--border); background: #fff; color: var(--text); padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer; }
     .chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; margin-bottom: 2px; }
+    .preset-chip { border: 1px solid #cbd5e1; background: #ffffff; color: #334155; padding: 4px 10px; border-radius: 14px; font-size: 11px; font-weight: 600; cursor: pointer; }
+    .preset-chip:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
     .cover-manual-box { background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 10px; padding: 10px; margin-bottom: 12px; }
     .category-group-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
     .filter-cat-row { display: flex; gap: 8px; margin-top: 8px; }
@@ -132,13 +135,14 @@
 
       <div class="category-group-box">
         <label style="display:block; margin-bottom:2px;">🏷️ Ana Kategori *</label>
-        <select id="fMainCategory" onchange="updateSubCategoryPlaceholder('fMainCategory', 'fSubCategory')">
+        <select id="fMainCategory" onchange="onCategoryFormMainChange('fMainCategory', 'fSubCategory', 'fSubPresets')">
           <option value="Yetişkin Kitapları">Yetişkin Kitapları</option>
           <option value="Çocuk Kitapları">Çocuk Kitapları</option>
         </select>
 
         <label style="display:block; margin-bottom:2px;">📂 Alt Kategoriler (Birden fazlaysa virgül "," ile ayırın)</label>
-        <input type="text" id="fSubCategory" placeholder="Örn: Roman, Tarih, Felsefe" style="margin-bottom:0;">
+        <input type="text" id="fSubCategory" placeholder="Örn: Roman, Tarih, Felsefe" style="margin-bottom:4px;">
+        <div id="fSubPresets" class="preset-row"></div>
       </div>
 
       <div class="category-group-box" style="background:#eff6ff; border-color:#bfdbfe;">
@@ -185,7 +189,6 @@
       <button type="button" id="subtab-unread-btn" class="subtab-btn" onclick="switchReadSubTab('unread')">⏳ Okunmayı Bekleyenler</button>
     </div>
 
-    <!-- ALT GÖRÜNÜM 1: OKUNANLAR -->
     <div id="read-view-section">
       <div class="card" style="padding:12px;">
         <button type="button" class="btn btn-purple" onclick="toggleExternalForm()">
@@ -287,7 +290,6 @@
       <div id="readBooksList"></div>
     </div>
 
-    <!-- ALT GÖRÜNÜM 2: OKUNMAYI BEKLEYENLER -->
     <div id="unread-view-section" style="display:none;">
       <div class="card" style="padding:12px;">
         <h3 style="margin:0 0 8px 0; font-size:16px;">⏳ Okunmayı Bekleyenler</h3>
@@ -300,12 +302,14 @@
           <button type="button" class="chip" onclick="setUnreadReader('Arden Bulut', this)">Arden Bulut</button>
         </div>
 
-        <div style="margin-top:6px;">
-          <label style="display:block; margin-bottom:2px;">🏷️ Kategori Filtresi</label>
-          <select id="unreadMainCatFilter" onchange="renderUnreadList()" style="margin-bottom:0;">
-            <option value="all">Tüm Ana Kategoriler</option>
+        <div class="filter-cat-row" style="margin-top:6px;">
+          <select id="unreadMainCatFilter" onchange="onUnreadMainCatFilterChange()">
+            <option value="all">🏷️ Tüm Ana Kategoriler</option>
             <option value="Yetişkin Kitapları">Yetişkin Kitapları</option>
             <option value="Çocuk Kitapları">Çocuk Kitapları</option>
+          </select>
+          <select id="unreadSubCatFilter" onchange="renderUnreadList()">
+            <option value="all">📂 Tüm Alt Kategoriler</option>
           </select>
         </div>
         <div id="unreadSummaryBar" style="margin-top:10px; font-size:13px; font-weight:700; color:var(--primary); text-align:center;"></div>
@@ -417,13 +421,14 @@
       </div>
 
       <label style="display:block; margin-bottom:2px;">Ana Kategori</label>
-      <select id="mMainCategory" onchange="updateSubCategoryPlaceholder('mMainCategory', 'mSubCategory')">
+      <select id="mMainCategory" onchange="onCategoryFormMainChange('mMainCategory', 'mSubCategory', 'mSubPresets')">
         <option value="Yetişkin Kitapları">Yetişkin Kitapları</option>
         <option value="Çocuk Kitapları">Çocuk Kitapları</option>
       </select>
 
       <label style="display:block; margin-bottom:2px;">Alt Kategoriler (Virgül "," ile ayırın)</label>
-      <input type="text" id="mSubCategory" placeholder="Örn: Roman, Tarih...">
+      <input type="text" id="mSubCategory" placeholder="Örn: Roman, Tarih..." style="margin-bottom:4px;">
+      <div id="mSubPresets" class="preset-row" style="margin-bottom:10px;"></div>
 
       <button type="button" class="btn btn-success" onclick="saveBookEdits()">💾 Değişiklikleri Kaydet</button>
     </div>
@@ -543,6 +548,11 @@
 <script>
   const API_URL = 'https://script.google.com/macros/s/AKfycbygbcCRmnIAJp7MI8GCemv1RejE-5OL7BiHI4ov5j6poQTV90mzM_U7TXKz-_tPJFKY/exec';
 
+  const SUBCATEGORY_PRESETS = {
+    'Yetişkin Kitapları': ['Roman', 'Tarih', 'Felsefe', 'Bilim', 'Edebiyat', 'Biyografi', 'Psikoloji'],
+    'Çocuk Kitapları': ['Masal', 'Macera', 'Bilim', 'İlk Okuma', 'Eğitici', 'Hikaye']
+  };
+
   let libraryBooks = [];
   let readingLogs = [];
   let currentBook = null;
@@ -556,8 +566,8 @@
     const today = new Date();
     document.getElementById('modalLogEnd').valueAsDate = today;
     document.getElementById('extEndDate').valueAsDate = today;
-    updateSubCategoryPlaceholder('fMainCategory', 'fSubCategory');
-    updateSubCategoryPlaceholder('mMainCategory', 'mSubCategory');
+    onCategoryFormMainChange('fMainCategory', 'fSubCategory', 'fSubPresets');
+    onCategoryFormMainChange('mMainCategory', 'mSubCategory', 'mSubPresets');
     loadData();
   });
 
@@ -586,6 +596,43 @@
     document.getElementById('fLocation').value = document.getElementById('quickLocation').value;
   }
 
+  function onCategoryFormMainChange(mainId, subId, presetContainerId) {
+    const mainCat = document.getElementById(mainId).value;
+    const subInput = document.getElementById(subId);
+    const presetBox = document.getElementById(presetContainerId);
+
+    if (mainCat === 'Çocuk Kitapları') {
+      subInput.placeholder = 'Örn: Masal, Macera, Bilim';
+    } else {
+      subInput.placeholder = 'Örn: Roman, Tarih, Bilim, Felsefe';
+    }
+
+    if (presetBox) {
+      const defaults = SUBCATEGORY_PRESETS[mainCat] || [];
+      const existingSubs = new Set();
+      libraryBooks.forEach(b => {
+        const parts = splitCategoryParts(b.categories || '');
+        if (parts.main === mainCat) {
+          parts.subs.forEach(s => existingSubs.add(s));
+        }
+      });
+      const combined = [...new Set([...defaults, ...existingSubs])].slice(0, 10);
+      presetBox.innerHTML = combined.map(item =>
+        `<button type="button" class="preset-chip" onclick="appendSubCategoryPreset('${subId}', '${escapeHtml(item)}')">+ ${escapeHtml(item)}</button>`
+      ).join('');
+    }
+  }
+
+  function appendSubCategoryPreset(subId, presetValue) {
+    const input = document.getElementById(subId);
+    const currentList = parseSubCategories(input.value);
+    const exists = currentList.some(item => trLower(item) === trLower(presetValue));
+    if (!exists) {
+      currentList.push(presetValue);
+      input.value = currentList.join(', ');
+    }
+  }
+
   function switchReadSubTab(mode) {
     const isRead = mode === 'read';
     document.getElementById('read-view-section').style.display = isRead ? 'block' : 'none';
@@ -596,33 +643,74 @@
       populateYearFilters();
       renderReadList();
     } else {
+      populateUnreadSubCategoryFilter();
       renderUnreadList();
     }
+  }
+
+  function getUnreadBaseBooks() {
+    return libraryBooks.filter(b => {
+      if (selectedUnreadReader === 'all') {
+        return !readingLogs.some(l => String(l.isbn) === String(b.isbn));
+      }
+      return !readingLogs.some(l => String(l.isbn) === String(b.isbn) && l.reader === selectedUnreadReader);
+    });
+  }
+
+  function populateUnreadSubCategoryFilter() {
+    const mainFilterVal = document.getElementById('unreadMainCatFilter').value;
+    const subSelect = document.getElementById('unreadSubCatFilter');
+    const prevSub = subSelect.value;
+
+    const baseBooks = getUnreadBaseBooks();
+    const subMap = new Map();
+
+    baseBooks.forEach(b => {
+      const parts = splitCategoryParts(b.categories || '');
+      if (mainFilterVal === 'all' || parts.main === mainFilterVal) {
+        parts.subs.forEach(s => {
+          const key = trLower(s);
+          if (!subMap.has(key)) subMap.set(key, s);
+        });
+      }
+    });
+
+    const sortedSubs = [...subMap.values()].sort((a, b) => a.localeCompare(b, 'tr-TR'));
+    subSelect.innerHTML = '<option value="all">📂 Tüm Alt Kategoriler</option>' +
+      sortedSubs.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+
+    if ([...subSelect.options].some(o => o.value === prevSub)) {
+      subSelect.value = prevSub;
+    } else {
+      subSelect.value = 'all';
+    }
+  }
+
+  function onUnreadMainCatFilterChange() {
+    document.getElementById('unreadSubCatFilter').value = 'all';
+    populateUnreadSubCategoryFilter();
+    renderUnreadList();
   }
 
   function setUnreadReader(reader, el) {
     selectedUnreadReader = reader;
     document.querySelectorAll('#unreadReaderChips .chip').forEach(c => c.classList.remove('active'));
     if (el) el.classList.add('active');
+    document.getElementById('unreadSubCatFilter').value = 'all';
+    populateUnreadSubCategoryFilter();
     renderUnreadList();
   }
 
   function renderUnreadList() {
     const mainCat = document.getElementById('unreadMainCatFilter').value;
+    const subCat = document.getElementById('unreadSubCatFilter').value;
     const list = document.getElementById('unreadBooksList');
 
-    const filtered = libraryBooks.filter(b => {
+    const filtered = getUnreadBaseBooks().filter(b => {
       const parts = splitCategoryParts(b.categories || '');
       const matchMain = mainCat === 'all' || parts.main === mainCat;
-      if (!matchMain) return false;
-
-      if (selectedUnreadReader === 'all') {
-        const anyRead = readingLogs.some(l => String(l.isbn) === String(b.isbn));
-        return !anyRead;
-      } else {
-        const readerRead = readingLogs.some(l => String(l.isbn) === String(b.isbn) && l.reader === selectedUnreadReader);
-        return !readerRead;
-      }
+      const matchSub = subCat === 'all' || parts.subs.some(s => trLower(s) === trLower(subCat));
+      return matchMain && matchSub;
     });
 
     let totalPages = 0;
@@ -671,16 +759,6 @@
     sec.style.display = willOpen ? 'block' : 'none';
     if (btn) {
       btn.innerText = willOpen ? '✖ Düzenlemeyi Kapat' : '✏️ Bilgileri Düzenle';
-    }
-  }
-
-  function updateSubCategoryPlaceholder(mainId, subId) {
-    const mainCat = document.getElementById(mainId).value;
-    const subInput = document.getElementById(subId);
-    if (mainCat === 'Çocuk Kitapları') {
-      subInput.placeholder = 'Örn: Masal, Macera, Bilim';
-    } else {
-      subInput.placeholder = 'Örn: Roman, Tarih, Bilim, Felsefe';
     }
   }
 
@@ -741,7 +819,7 @@
     } else {
       mainSelect.value = 'Yetişkin Kitapları';
     }
-    updateSubCategoryPlaceholder('fMainCategory', 'fSubCategory');
+    onCategoryFormMainChange('fMainCategory', 'fSubCategory', 'fSubPresets');
     subInput.value = '';
   }
 
@@ -864,8 +942,9 @@
     document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
     document.getElementById('tab-' + tab).classList.add('active');
     if (el) el.classList.add('active');
+    if (tab === 'scan') { onCategoryFormMainChange('fMainCategory', 'fSubCategory', 'fSubPresets'); }
     if (tab === 'library') { populateSubCategoryFilter(); renderBooks(); }
-    if (tab === 'read') { populateYearFilters(); renderReadList(); renderUnreadList(); }
+    if (tab === 'read') { populateYearFilters(); renderReadList(); populateUnreadSubCategoryFilter(); renderUnreadList(); }
     if (tab === 'loans') renderLoans();
     if (tab === 'stats') { populateYearFilters(); renderStats(); }
   }
@@ -876,10 +955,12 @@
       const data = await res.json();
       libraryBooks = data.books || [];
       readingLogs = data.logs || [];
+      onCategoryFormMainChange('fMainCategory', 'fSubCategory', 'fSubPresets');
       populateSubCategoryFilter();
       renderBooks();
       populateYearFilters();
       renderReadList();
+      populateUnreadSubCategoryFilter();
       renderUnreadList();
       renderLoans();
       renderStats();
@@ -1507,7 +1588,7 @@
 
     const catParts = splitCategoryParts(book.categories || '');
     document.getElementById('mMainCategory').value = catParts.main;
-    updateSubCategoryPlaceholder('mMainCategory', 'mSubCategory');
+    onCategoryFormMainChange('mMainCategory', 'mSubCategory', 'mSubPresets');
     document.getElementById('mSubCategory').value = catParts.subText;
 
     toggleEditBookSection(false);
@@ -1569,6 +1650,7 @@
       showToast("✅ Kitap bilgileri, konumu ve kapağı güncellendi!");
       populateSubCategoryFilter();
       renderBooks();
+      populateUnreadSubCategoryFilter();
       renderUnreadList();
       loadData();
     } else {
@@ -1617,6 +1699,7 @@
     document.getElementById('modalLogNotes').value = '';
     readingLogs.unshift(log);
     renderModalLogs(currentBook.isbn);
+    populateUnreadSubCategoryFilter();
     renderUnreadList();
     loadData();
   }
